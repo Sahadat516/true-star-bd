@@ -147,4 +147,53 @@ router.post('/recalc-stats', vendorAuth, async (req, res) => {
   }
 });
 
+// KYC: Submit documents
+router.post('/kyc/submit', auth, async (req, res) => {
+  try {
+    const vendor = await prisma.vendor.findUnique({ where: { userId: req.user.id } });
+    if (!vendor) return res.status(404).json({ error: 'Vendor not found. Please register as a vendor first.' });
+    if (vendor.kycStatus === 'VERIFIED') return res.status(400).json({ error: 'KYC already verified' });
+
+    const { idCardImage, selfieImage, nidNumber, phone } = req.body;
+    if (!idCardImage || !nidNumber) return res.status(400).json({ error: 'ID card image and NID number are required' });
+
+    const updated = await prisma.vendor.update({
+      where: { id: vendor.id },
+      data: {
+        idCardImage,
+        selfieImage: selfieImage || null,
+        nidNumber,
+        kycStatus: 'SUBMITTED',
+        kycSubmittedAt: new Date(),
+      },
+    });
+
+    // Update user phone if provided
+    if (phone) {
+      await prisma.user.update({ where: { id: req.user.id }, data: { phone } });
+    }
+
+    res.json({ vendor: updated, message: 'KYC documents submitted for review' });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// KYC: Check status
+router.get('/kyc/status', auth, async (req, res) => {
+  try {
+    const vendor = await prisma.vendor.findUnique({
+      where: { userId: req.user.id },
+      select: {
+        kycStatus: true, kycSubmittedAt: true, kycReviewedAt: true, verifiedAt: true,
+        rejectionReason: true, isApproved: true, nidNumber: true,
+      },
+    });
+    if (!vendor) return res.json({ kycStatus: 'NOT_SUBMITTED' });
+    res.json({ kyc: vendor });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 module.exports = router;

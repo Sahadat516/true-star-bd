@@ -175,6 +175,113 @@ router.get('/orders', adminAuth, async (req, res) => {
   }
 });
 
+// KYC management
+router.get('/kyc/pending', adminAuth, async (req, res) => {
+  try {
+    const { status } = req.query;
+    const where = status ? { kycStatus: status } : { kycStatus: { not: 'NOT_SUBMITTED' } };
+    const vendors = await prisma.vendor.findMany({
+      where,
+      include: {
+        user: { select: { email: true, firstName: true, lastName: true, phone: true, nidNumber: true, createdAt: true } },
+      },
+      orderBy: { kycSubmittedAt: 'desc' },
+    });
+    res.json({ vendors });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.get('/kyc/stats', adminAuth, async (req, res) => {
+  try {
+    const [total, submitted, underReview, verified, rejected, infoRequested] = await Promise.all([
+      prisma.vendor.count(),
+      prisma.vendor.count({ where: { kycStatus: 'SUBMITTED' } }),
+      prisma.vendor.count({ where: { kycStatus: 'UNDER_REVIEW' } }),
+      prisma.vendor.count({ where: { kycStatus: 'VERIFIED' } }),
+      prisma.vendor.count({ where: { kycStatus: 'REJECTED' } }),
+      prisma.vendor.count({ where: { kycStatus: 'INFO_REQUESTED' } }),
+    ]);
+    res.json({ stats: { total, submitted, underReview, verified, rejected, infoRequested } });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.get('/kyc/:id', adminAuth, async (req, res) => {
+  try {
+    const vendor = await prisma.vendor.findUnique({
+      where: { id: req.params.id },
+      include: {
+        user: { select: { email: true, firstName: true, lastName: true, phone: true, nidNumber: true, passportNumber: true, dateOfBirth: true, gender: true, address: true, createdAt: true } },
+      },
+    });
+    if (!vendor) return res.status(404).json({ error: 'Vendor not found' });
+    res.json({ vendor });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.patch('/kyc/:id/verify', adminAuth, async (req, res) => {
+  try {
+    const vendor = await prisma.vendor.update({
+      where: { id: req.params.id },
+      data: {
+        kycStatus: 'VERIFIED',
+        isApproved: true,
+        kycReviewedAt: new Date(),
+        verifiedAt: new Date(),
+        reviewedBy: req.user.id,
+        adminNotes: req.body.adminNotes || null,
+      },
+    });
+    await prisma.user.update({ where: { id: vendor.userId }, data: { status: 'ACTIVE' } });
+    res.json({ vendor });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.patch('/kyc/:id/reject', adminAuth, async (req, res) => {
+  try {
+    const { rejectionReason, adminNotes } = req.body;
+    if (!rejectionReason) return res.status(400).json({ error: 'Rejection reason is required' });
+    const vendor = await prisma.vendor.update({
+      where: { id: req.params.id },
+      data: {
+        kycStatus: 'REJECTED',
+        kycReviewedAt: new Date(),
+        reviewedBy: req.user.id,
+        rejectionReason,
+        adminNotes: adminNotes || null,
+      },
+    });
+    res.json({ vendor });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.patch('/kyc/:id/request-info', adminAuth, async (req, res) => {
+  try {
+    const { adminNotes } = req.body;
+    if (!adminNotes) return res.status(400).json({ error: 'Notes explaining what info is needed are required' });
+    const vendor = await prisma.vendor.update({
+      where: { id: req.params.id },
+      data: {
+        kycStatus: 'INFO_REQUESTED',
+        adminNotes,
+        reviewedBy: req.user.id,
+      },
+    });
+    res.json({ vendor });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // AI monitor data
 router.get('/monitor', adminAuth, async (req, res) => {
   try {

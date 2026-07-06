@@ -38,6 +38,15 @@ enum SellerStatus {
   BUSY
 }
 
+enum KycStatus {
+  NOT_SUBMITTED
+  SUBMITTED
+  UNDER_REVIEW
+  VERIFIED
+  REJECTED
+  INFO_REQUESTED
+}
+
 enum OrderStatus {
   UNPAID
   PREPARING
@@ -175,6 +184,19 @@ model Vendor {
   paymentMethods  String?
   isApproved      Boolean     @default(false)
   isFeatured      Boolean     @default(false)
+
+  // KYC fields
+  kycStatus       KycStatus   @default(NOT_SUBMITTED)
+  kycSubmittedAt  DateTime?
+  kycReviewedAt   DateTime?
+  verifiedAt      DateTime?
+  rejectionReason String?
+  adminNotes      String?
+  reviewedBy      String?
+  idCardImage     String?
+  selfieImage     String?
+  additionalDocs  String?     // JSON array of file URLs
+
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
 

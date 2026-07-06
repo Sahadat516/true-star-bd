@@ -49,6 +49,7 @@ function AdminContent() {
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'users', label: 'Users', icon: Users },
     { id: 'vendors', label: 'Vendors', icon: Store },
+    { id: 'kyc', label: 'KYC Review', icon: Shield },
     { id: 'products', label: 'Products', icon: Package },
     { id: 'orders', label: 'Orders', icon: ShoppingBag },
     { id: 'pages', label: 'Page Editor', icon: Edit3 },
@@ -112,6 +113,7 @@ function AdminContent() {
           {activeTab === 'dashboard' && <DashboardPanel stats={stats} data={data} />}
           {activeTab === 'users' && <UsersPanel />}
           {activeTab === 'vendors' && <VendorsPanel />}
+          {activeTab === 'kyc' && <KycPanel />}
           {activeTab === 'products' && <ProductsPanel />}
           {activeTab === 'orders' && <OrdersPanel />}
           {activeTab === 'pages' && <PagesEditor />}
@@ -667,6 +669,143 @@ function SiteSettingsEditor() {
           </div>
         </div>
       ))}
+    </div>
+  )
+}
+
+function KycPanel() {
+  const [vendors, setVendors] = useState([])
+  const [stats, setStats] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [filter, setFilter] = useState('')
+  const [selected, setSelected] = useState(null)
+  const [rejectReason, setRejectReason] = useState('')
+  const [adminNotes, setAdminNotes] = useState('')
+  const [actionLoading, setActionLoading] = useState(null)
+  const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null
+
+  const loadKyc = () => {
+    setLoading(true)
+    const url = filter ? `/api/admin/kyc/pending?status=${filter}` : '/api/admin/kyc/pending'
+    Promise.all([
+      fetch(url, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()),
+      fetch('/api/admin/kyc/stats', { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()),
+    ]).then(([v, s]) => {
+      setVendors(v.vendors || [])
+      setStats(s.stats || {})
+    }).catch(() => {}).finally(() => setLoading(false))
+  }
+
+  useEffect(loadKyc, [filter])
+
+  const handleAction = async (id, action) => {
+    setActionLoading(id)
+    try {
+      const body = {}
+      if (action === 'reject') { if (!rejectReason) return; body.rejectionReason = rejectReason }
+      if (action === 'request-info') { if (!adminNotes) return; body.adminNotes = adminNotes }
+      if (action === 'verify') body.adminNotes = adminNotes || null
+      const res = await fetch(`/api/admin/kyc/${id}/${action}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(body),
+      })
+      if (res.ok) { setSelected(null); setRejectReason(''); setAdminNotes(''); loadKyc() }
+    } catch (e) {}
+    setActionLoading(null)
+  }
+
+  const statusBadge = (status) => {
+    const map = {
+      SUBMITTED: ['bg-yellow-500/20 text-yellow-400', 'Submitted'],
+      UNDER_REVIEW: ['bg-blue-500/20 text-blue-400', 'Under Review'],
+      VERIFIED: ['bg-green-500/20 text-green-400', 'Verified'],
+      REJECTED: ['bg-red-500/20 text-red-400', 'Rejected'],
+      INFO_REQUESTED: ['bg-orange-500/20 text-orange-400', 'Info Needed'],
+      NOT_SUBMITTED: ['bg-gray-500/20 text-gray-400', 'Not Submitted'],
+    }
+    const [cls, label] = map[status] || ['bg-gray-500/20 text-gray-400', status]
+    return <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold ${cls}`}>{label}</span>
+  }
+
+  if (loading && vendors.length === 0) return <div className="flex items-center justify-center py-20"><div className="w-6 h-6 border-2 border-primary-500 border-t-transparent rounded-full animate-spin" /></div>
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-6">
+        <h2 className="text-2xl font-bold flex items-center gap-3"><Shield className="w-6 h-6 text-primary-400" /> KYC Applications</h2>
+        <select value={filter} onChange={e => setFilter(e.target.value)} className="bg-gray-800 border border-gray-600 rounded-xl px-3 py-2 text-sm outline-none">
+          <option value="">All</option>
+          <option value="SUBMITTED">Submitted</option>
+          <option value="UNDER_REVIEW">Under Review</option>
+          <option value="VERIFIED">Verified</option>
+          <option value="REJECTED">Rejected</option>
+          <option value="INFO_REQUESTED">Info Requested</option>
+        </select>
+      </div>
+
+      {stats && (
+        <div className="grid grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
+          {['total','submitted','underReview','verified','rejected','infoRequested'].map(k => (
+            <div key={k} className="bg-gray-800/50 rounded-xl p-3 text-center border border-gray-700">
+              <p className="text-lg font-bold">{(stats[k] || 0)}</p>
+              <p className="text-[10px] text-gray-400 uppercase tracking-wider">{k.replace(/([A-Z])/g,' $1').trim()}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="space-y-3">
+        {vendors.length === 0 ? (
+          <div className="bg-gray-800/50 rounded-2xl p-12 text-center">
+            <Shield className="w-16 h-16 text-gray-600 mx-auto mb-4" />
+            <p className="text-gray-400">No KYC applications found</p>
+          </div>
+        ) : vendors.map(v => (
+          <div key={v.id} className="bg-gray-800/50 rounded-2xl p-5 border border-gray-700">
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex-1">
+                <div className="flex items-center gap-3 mb-1">
+                  <span className="font-bold">{v.businessName}</span>
+                  {statusBadge(v.kycStatus)}
+                </div>
+                <p className="text-sm text-gray-400">{v.user?.firstName} {v.user?.lastName} — {v.user?.email}</p>
+                {v.nidNumber && <p className="text-xs text-gray-500 mt-1">NID: {v.nidNumber}</p>}
+                {v.kycSubmittedAt && <p className="text-xs text-gray-500">Submitted: {new Date(v.kycSubmittedAt).toLocaleDateString()}</p>}
+                {v.rejectionReason && <p className="text-xs text-red-400 mt-1">Rejected: {v.rejectionReason}</p>}
+                {v.adminNotes && <p className="text-xs text-orange-400 mt-1">Notes: {v.adminNotes}</p>}
+              </div>
+              {v.kycStatus === 'SUBMITTED' || v.kycStatus === 'INFO_REQUESTED' ? (
+                <div className="flex gap-2 shrink-0">
+                  {selected === v.id ? (
+                    <div className="space-y-2 w-64">
+                      {v.kycStatus === 'REJECTED' || v.kycStatus === 'INFO_REQUESTED' ? (
+                        <textarea value={adminNotes} onChange={e => setAdminNotes(e.target.value)} placeholder="Admin notes..." className="w-full px-3 py-2 bg-gray-900 border border-gray-600 rounded-xl text-xs outline-none h-20" />
+                      ) : (
+                        <textarea value={rejectReason} onChange={e => setRejectReason(e.target.value)} placeholder="Rejection reason..." className="w-full px-3 py-2 bg-gray-900 border border-gray-600 rounded-xl text-xs outline-none h-20" />
+                      )}
+                      <div className="flex gap-2">
+                        <button onClick={() => handleAction(v.id, 'verify')} disabled={actionLoading === v.id} className="px-3 py-1.5 bg-green-600 hover:bg-green-700 text-xs font-semibold rounded-lg">Verify</button>
+                        <button onClick={() => handleAction(v.id, 'reject')} disabled={!rejectReason || actionLoading === v.id} className="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-xs font-semibold rounded-lg">Reject</button>
+                        <button onClick={() => { setSelected(null); setRejectReason(''); setAdminNotes('') }} className="px-3 py-1.5 bg-gray-700 hover:bg-gray-600 text-xs font-semibold rounded-lg">Cancel</button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button onClick={() => setSelected(v.id)} className="px-3 py-1.5 bg-primary-600 hover:bg-primary-700 text-xs font-semibold rounded-lg">Review</button>
+                  )}
+                </div>
+              ) : v.kycStatus === 'VERIFIED' ? (
+                <span className="text-xs text-green-400 italic shrink-0">Verified</span>
+              ) : null}
+            </div>
+            {v.idCardImage && (
+              <div className="mt-3">
+                <img src={v.idCardImage} alt="ID Card" className="h-32 rounded-xl border border-gray-600 cursor-pointer" onClick={() => window.open(v.idCardImage, '_blank')} />
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
     </div>
   )
 }

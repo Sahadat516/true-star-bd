@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { useApp } from '../../../components/AppContext'
 import Header from '../../../components/Header'
 import Footer from '../../../components/Footer'
-import { LayoutDashboard, Package, ShoppingBag, DollarSign, TrendingUp, Settings, LogOut, Plus, Menu, X, Bell, Star, Wallet } from 'lucide-react'
+import { LayoutDashboard, Package, ShoppingBag, DollarSign, TrendingUp, Settings, LogOut, Plus, Menu, X, Bell, Star, Wallet, Shield, AlertTriangle } from 'lucide-react'
 
 function VendorDashboardContent() {
   const router = useRouter()
@@ -49,6 +49,7 @@ function VendorDashboardContent() {
     { id: 'orders', label: 'Orders', icon: ShoppingBag },
     { id: 'earnings', label: 'Earnings', icon: DollarSign },
     { id: 'payouts', label: 'Payouts', icon: Wallet, href: '/vendor/payouts' },
+    { id: 'kyc', label: 'KYC Verification', icon: Shield, href: '/vendor/kyc' },
     { id: 'settings', label: 'Settings', icon: Settings },
   ]
 
