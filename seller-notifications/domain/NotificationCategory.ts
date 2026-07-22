@@ -1,0 +1,1 @@
+export enum NotificationCategory { SYSTEM = 'SYSTEM', ORDER = 'ORDER', PROMOTION = 'PROMOTION', ALERT = 'ALERT' }\n

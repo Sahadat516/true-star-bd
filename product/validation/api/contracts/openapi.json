@@ -1,0 +1,37 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Product Validation Engine API",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/v1/validation/run": {
+      "post": {
+        "summary": "Run validation against a product payload",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ValidateProductRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Validation completed" }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ValidateProductRequest": {
+        "type": "object",
+        "properties": {
+          "targetId": { "type": "string" },
+          "payload": { "type": "object" },
+          "ruleSetData": { "type": "object" }
+        }
+      }
+    }
+  }
+}\n

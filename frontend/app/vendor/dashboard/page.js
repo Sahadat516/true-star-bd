@@ -182,7 +182,7 @@ function VendorProducts({ vendor }) {
   const [editId, setEditId] = useState(null)
   const [form, setForm] = useState({
     name: '', categoryId: '', price: '', salePrice: '', description: '', image: '',
-    features: '', requirements: '',
+    stock: '', server: 'Global', platform: 'All Platforms', deliveryType: 'Manual Delivery (Up to 24h)'
   })
 
   useEffect(() => {
@@ -221,15 +221,17 @@ function VendorProducts({ vendor }) {
     }
     setSaving(true); setMsg('')
     try {
+      const g2gDetails = `**Server/Region:** ${form.server}\n**Platform:** ${form.platform}\n**Delivery:** ${form.deliveryType}\n\n${form.description}`
+      
       const payload = {
         name: form.name,
         categoryId: form.categoryId,
         price: parseFloat(form.price),
         salePrice: form.salePrice ? parseFloat(form.salePrice) : null,
-        description: form.description,
+        description: g2gDetails,
+        stock: form.stock ? parseInt(form.stock) : -1,
         image: form.image,
-        features: form.features,
-        requirements: form.requirements,
+        deliveryType: form.deliveryType.includes('Instant') ? 'instant' : 'manual'
       }
       const url = editId ? `/api/products/${editId}` : '/api/vendors/products'
       const method = editId ? 'PUT' : 'POST'
@@ -257,7 +259,8 @@ function VendorProducts({ vendor }) {
     setForm({
       name: p.name, categoryId: p.categoryId?.toString() || '',
       price: p.price?.toString() || '', salePrice: p.salePrice?.toString() || '',
-      description: p.description || '', image: p.image || '', features: p.features || '', requirements: p.requirements || '',
+      description: p.description || '', image: p.image || '',
+      stock: p.stock?.toString() || '', server: 'Global', platform: 'All Platforms', deliveryType: 'Manual Delivery (Up to 24h)'
     })
     setEditId(p.id)
     setShowForm(true)
@@ -286,43 +289,97 @@ function VendorProducts({ vendor }) {
       {showForm && (
         <div className="card p-6 mb-6 page-enter">
           <h3 className="text-lg font-semibold mb-4">{editId ? 'Edit Product' : 'Add New Product'}</h3>
+          <div className="bg-blue-50 dark:bg-blue-900/20 text-blue-800 dark:text-blue-300 p-3 rounded-lg text-sm mb-6 flex items-start gap-2">
+            <Shield className="w-5 h-5 shrink-0 mt-0.5" />
+            <p><strong>GamerProtect Promise:</strong> Buyers are protected on all orders. Accurate listing details reduce disputes and increase your seller rating.</p>
+          </div>
+          
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
             <div>
-              <label className="block text-sm font-medium mb-1">Product Name *</label>
-              <input value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} className="input-field" placeholder="e.g. ChatGPT Premium - 1 Year" />
+              <label className="block text-sm font-medium mb-1">Product Name (Game/Service) *</label>
+              <input value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} className="input-field" placeholder="e.g. Valorant 1000 VP" />
             </div>
             <div>
-              <label className="block text-sm font-medium mb-1">Category *</label>
+              <label className="block text-sm font-medium mb-1">Product Category *</label>
               <select value={form.categoryId} onChange={e => setForm(p => ({ ...p, categoryId: e.target.value }))} className="input-field">
                 <option value="">Select category...</option>
                 {categories.map(c => <option key={c.id} value={c.id}>{c.icon} {c.name}</option>)}
               </select>
             </div>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
             <div>
-              <label className="block text-sm font-medium mb-1">Price (৳) *</label>
+              <label className="block text-sm font-medium mb-1">Server / Region</label>
+              <select value={form.server} onChange={e => setForm(p => ({ ...p, server: e.target.value }))} className="input-field">
+                <option>Global</option>
+                <option>North America (NA)</option>
+                <option>Europe (EU)</option>
+                <option>Asia (SEA)</option>
+                <option>Middle East</option>
+                <option>Other</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1">Platform</label>
+              <select value={form.platform} onChange={e => setForm(p => ({ ...p, platform: e.target.value }))} className="input-field">
+                <option>All Platforms</option>
+                <option>PC (Steam/Epic)</option>
+                <option>Mobile (iOS/Android)</option>
+                <option>PlayStation</option>
+                <option>Xbox</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1">Delivery Speed Guarantee</label>
+              <select value={form.deliveryType} onChange={e => setForm(p => ({ ...p, deliveryType: e.target.value }))} className="input-field">
+                <option>Instant Delivery (Auto)</option>
+                <option>Manual Delivery (15 Mins)</option>
+                <option>Manual Delivery (1 Hour)</option>
+                <option>Manual Delivery (Up to 24h)</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+            <div>
+              <label className="block text-sm font-medium mb-1">Unit Price (৳) *</label>
               <input type="number" value={form.price} onChange={e => setForm(p => ({ ...p, price: e.target.value }))} className="input-field" placeholder="1000" />
             </div>
             <div>
-              <label className="block text-sm font-medium mb-1">Sale Price (৳)</label>
+              <label className="block text-sm font-medium mb-1">Discount Price (৳)</label>
               <input type="number" value={form.salePrice} onChange={e => setForm(p => ({ ...p, salePrice: e.target.value }))} className="input-field" placeholder="800 (optional)" />
             </div>
+            <div>
+              <label className="block text-sm font-medium mb-1">Stock Quantity</label>
+              <input type="number" value={form.stock} onChange={e => setForm(p => ({ ...p, stock: e.target.value }))} className="input-field" placeholder="Unlimited if empty" />
+            </div>
           </div>
+
           <div className="mb-4">
-            <label className="block text-sm font-medium mb-1">Description</label>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-sm font-medium">Description & Delivery Instructions</label>
+              <button 
+                type="button" 
+                onClick={(e) => {
+                  e.preventDefault();
+                  if (!form.name || !form.categoryId) {
+                    alert('Please enter a Product Name and Category first to generate an AI description!');
+                    return;
+                  }
+                  setForm(p => ({
+                    ...p, 
+                    description: `🌟 **Premium Quality Service Guaranteed**\n\nWelcome to our store! We provide the best and fastest delivery for ${form.name}.\n\n🔹 **Why choose us?**\n- 100% Safe & Secure Transaction\n- Instant delivery via automated system\n- 24/7 Customer Support available for any queries\n\n📌 **How to receive your order:**\n1. Complete your payment securely via True Star BD.\n2. Go to your Order Details to view instructions.\n3. Receive your item immediately! \n\n⚠️ *Note: Please make sure your account details are correct before purchasing.*`
+                  }));
+                }}
+                className="flex items-center gap-1.5 text-[11px] font-bold bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 hover:from-indigo-600 hover:to-pink-600 text-white px-3 py-1.5 rounded-full shadow-md transition-all hover:shadow-lg transform hover:-translate-y-0.5"
+              >
+                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+                Generate with AI
+              </button>
+            </div>
             <textarea value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))}
-              className="input-field" rows={4} placeholder="Describe your product..." />
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-            <div>
-              <label className="block text-sm font-medium mb-1">Features (one per line)</label>
-              <textarea value={form.features} onChange={e => setForm(p => ({ ...p, features: e.target.value }))}
-                className="input-field" rows={3} placeholder="24/7 Support&#10;Instant Delivery&#10;Lifetime Access" />
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-1">Requirements</label>
-              <textarea value={form.requirements} onChange={e => setForm(p => ({ ...p, requirements: e.target.value }))}
-                className="input-field" rows={3} placeholder="Active email account" />
-            </div>
+              className="input-field min-h-[120px]" rows={5} placeholder="Describe the item, how the buyer will receive it, and any requirements (e.g. Player ID needed)." />
           </div>
           <div className="mb-4">
             <label className="block text-sm font-medium mb-1">Product Image</label>

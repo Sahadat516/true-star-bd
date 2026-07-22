@@ -131,16 +131,16 @@ async function main() {
   // Create Categories - G2G.com inspired
   const categories = [
     // Main categories
-    { name: 'Gift Cards', slug: 'gift-cards', description: 'Digital gift cards for gaming, shopping & more', icon: '🎁', sortOrder: 1 },
-    { name: 'Games', slug: 'games', description: 'Game activation keys, credit top-ups & subscriptions', icon: '🎮', sortOrder: 2 },
-    { name: 'Software & Apps', slug: 'software-apps', description: 'Software licenses, subscriptions & apps', icon: '💻', sortOrder: 3 },
-    { name: 'AI Tools', slug: 'ai-tools', description: 'Premium AI tool subscriptions & credits', icon: '🤖', sortOrder: 4 },
-    { name: 'Gaming', slug: 'gaming', description: 'Game coins, items, accounts & boosting', icon: '🕹️', sortOrder: 5 },
-    { name: 'Top Up', slug: 'top-up', description: 'Mobile & game top-up services', icon: '📱', sortOrder: 6 },
-    { name: 'Telco', slug: 'telco', description: 'Mobile top-up, eSIM & bill payments', icon: '📞', sortOrder: 7 },
-    { name: 'Streaming', slug: 'streaming', description: 'Netflix, YouTube, Spotify & more', icon: '📺', sortOrder: 8 },
-    { name: 'Education', slug: 'education', description: 'Online courses & educational tools', icon: '📚', sortOrder: 9 },
-    { name: 'VPN & Security', slug: 'vpn-security', description: 'VPN & cybersecurity tools', icon: '🔒', sortOrder: 10 },
+    { name: 'Gift Cards', slug: 'gift-cards', description: 'Digital gift cards for gaming, shopping & more', icon: '🎁', sortOrder: 1, isTrending: false, coverImage: null },
+    { name: 'Games', slug: 'games', description: 'Game activation keys, credit top-ups & subscriptions', icon: '🎮', sortOrder: 2, isTrending: true, coverImage: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80' },
+    { name: 'Software & Apps', slug: 'software-apps', description: 'Software licenses, subscriptions & apps', icon: '💻', sortOrder: 3, isTrending: false, coverImage: null },
+    { name: 'AI Tools', slug: 'ai-tools', description: 'Premium AI tool subscriptions & credits', icon: '🤖', sortOrder: 4, isTrending: true, coverImage: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80' },
+    { name: 'Gaming', slug: 'gaming', description: 'Game coins, items, accounts & boosting', icon: '🕹️', sortOrder: 5, isTrending: true, coverImage: 'https://images.unsplash.com/photo-1538481199705-c710c4e965fc?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80' },
+    { name: 'Top Up', slug: 'top-up', description: 'Mobile & game top-up services', icon: '📱', sortOrder: 6, isTrending: true, coverImage: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80' },
+    { name: 'Telco', slug: 'telco', description: 'Mobile top-up, eSIM & bill payments', icon: '📞', sortOrder: 7, isTrending: false, coverImage: null },
+    { name: 'Streaming', slug: 'streaming', description: 'Netflix, YouTube, Spotify & more', icon: '📺', sortOrder: 8, isTrending: true, coverImage: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80' },
+    { name: 'Education', slug: 'education', description: 'Online courses & educational tools', icon: '📚', sortOrder: 9, isTrending: false, coverImage: null },
+    { name: 'VPN & Security', slug: 'vpn-security', description: 'VPN & cybersecurity tools', icon: '🔒', sortOrder: 10, isTrending: false, coverImage: null },
 
     // Sub-categories
     { name: 'ChatGPT', slug: 'chatgpt', description: 'ChatGPT Plus & Pro subscriptions', icon: '💬', parentSlug: 'ai-tools', sortOrder: 1 },
@@ -159,7 +159,10 @@ async function main() {
       : null;
     await prisma.category.upsert({
       where: { slug: cat.slug },
-      update: {},
+      update: {
+        coverImage: cat.coverImage,
+        isTrending: cat.isTrending || false,
+      },
       create: {
         name: cat.name,
         slug: cat.slug,
@@ -168,6 +171,8 @@ async function main() {
         parentId: parent?.id || null,
         sortOrder: cat.sortOrder,
         isActive: true,
+        coverImage: cat.coverImage,
+        isTrending: cat.isTrending || false,
       },
     });
   }
@@ -185,7 +190,7 @@ async function main() {
       slug: 'chatgpt-plus-subscription',
       description: 'Premium ChatGPT Plus subscription with GPT-5 access. Includes advanced features, faster response times, and priority access to new features.',
       price: 2850, salePrice: 2599,
-      image: 'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="20" fill="#10a37f"/><circle cx="60" cy="60" r="35" fill="#fff" opacity="0.9"/><path d="M45 75c0-8.3 6.7-15 15-15s15 6.7 15 15-6.7 15-15 15-15-6.7-15-15z" fill="#10a37f"/><path d="M40 45c0-8.3 6.7-15 15-15s15 6.7 15 15" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>').toString('base64'),
+      image: '/products/chatgpt.ico',
       categoryId: chatgptCat.id, vendorId: vendor1.id,
       tags: JSON.stringify(['chatgpt', 'ai', 'gpt5', 'premium']),
       variants: [
@@ -199,7 +204,7 @@ async function main() {
       slug: 'claude-ai-pro-subscription',
       description: 'Anthropic Claude AI Pro subscription. 100% private personal account with highest quality AI assistance.',
       price: 2790,
-      image: 'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="20" fill="#d97706"/><circle cx="60" cy="50" r="28" fill="#fff" opacity="0.9"/><text x="60" y="85" text-anchor="middle" fill="#fff" font-family="Arial" font-weight="bold" font-size="24">CL</text></svg>').toString('base64'),
+      image: '/products/claude.ico',
       categoryId: aiToolsCat.id, vendorId: vendor1.id,
       tags: JSON.stringify(['claude', 'ai', 'anthropic']),
       variants: [
@@ -212,7 +217,7 @@ async function main() {
       slug: 'google-gemini-advanced',
       description: 'Google Gemini Advanced subscription with 5TB storage. Access to Google\'s most capable AI model.',
       price: 2990, salePrice: 2750,
-      image: 'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="20" fill="#1a73e8"/><text x="60" y="72" text-anchor="middle" fill="#fff" font-family="Arial" font-weight="bold" font-size="22">G</text><text x="60" y="92" text-anchor="middle" fill="#8ab4f8" font-family="Arial" font-weight="bold" font-size="12">Gemini</text></svg>').toString('base64'),
+      image: '/products/gemini.ico',
       categoryId: chatgptCat.id, vendorId: vendor2.id,
       tags: JSON.stringify(['google', 'gemini', 'ai', 'storage']),
       variants: [
@@ -226,7 +231,7 @@ async function main() {
       slug: 'grok-ai-supergrok',
       description: 'xAI Grok SuperGrok subscription. Real-time AI assistant with X (Twitter) integration.',
       price: 1990,
-      image: 'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="20" fill="#1d1d1d"/><text x="60" y="72" text-anchor="middle" fill="#fff" font-family="Arial" font-weight="bold" font-size="28">G</text><text x="60" y="92" text-anchor="middle" fill="#888" font-family="Arial" font-weight="bold" font-size="12">Grok</text></svg>').toString('base64'),
+      image: '/products/grok.ico',
       categoryId: aiToolsCat.id, vendorId: vendor2.id,
       tags: JSON.stringify(['grok', 'xai', 'elon', 'ai']),
       variants: [
@@ -239,7 +244,7 @@ async function main() {
       slug: 'perplexity-ai-pro',
       description: 'Perplexity AI Pro subscription. AI research assistant providing answers with cited sources.',
       price: 2250, salePrice: 1999,
-      image: 'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="20" fill="#2563eb"/><text x="60" y="72" text-anchor="middle" fill="#fff" font-family="Arial" font-weight="bold" font-size="20">P</text><text x="60" y="92" text-anchor="middle" fill="#93c5fd" font-family="Arial" font-weight="bold" font-size="10">Perplexity</text></svg>').toString('base64'),
+      image: '/products/perplexity.ico',
       categoryId: aiToolsCat.id, vendorId: vendor1.id,
       tags: JSON.stringify(['perplexity', 'research', 'ai']),
       variants: [
@@ -252,7 +257,7 @@ async function main() {
       slug: 'netflix-premium-4k',
       description: 'Netflix Premium subscription in 4K Ultra HD. Watch on 4 devices simultaneously.',
       price: 1200,
-      image: 'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="20" fill="#e50914"/><text x="60" y="74" text-anchor="middle" fill="#fff" font-family="Arial" font-weight="bold" font-size="22">N</text></svg>').toString('base64'),
+      image: '/products/netflix.ico',
       categoryId: streamingCat.id, vendorId: vendor2.id,
       tags: JSON.stringify(['netflix', 'streaming', '4k']),
       variants: [
@@ -266,7 +271,7 @@ async function main() {
       slug: 'youtube-premium',
       description: 'YouTube Premium subscription. Ad-free videos, background play, YouTube Music included.',
       price: 899,
-      image: 'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="20" fill="#ff0000"/><polygon points="48,38 48,82 82,60" fill="#fff"/></svg>').toString('base64'),
+      image: '/products/youtube.ico',
       categoryId: streamingCat.id, vendorId: vendor1.id,
       tags: JSON.stringify(['youtube', 'premium', 'music', 'video']),
       variants: [
@@ -279,7 +284,7 @@ async function main() {
       slug: 'microsoft-365-family',
       description: 'Microsoft 365 Family subscription for 6 users. Includes Word, Excel, PowerPoint, 1TB OneDrive each.',
       price: 4500,
-      image: 'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="20" fill="#0078d4"/><text x="60" y="72" text-anchor="middle" fill="#fff" font-family="Arial" font-weight="bold" font-size="20">365</text></svg>').toString('base64'),
+      image: '/products/microsoft365.ico',
       categoryId: softwareCat.id, vendorId: vendor2.id,
       tags: JSON.stringify(['microsoft', 'office', '365', 'productivity']),
       variants: [
@@ -292,7 +297,7 @@ async function main() {
       slug: 'canva-pro-subscription',
       description: 'Canva Pro subscription. Premium templates, stock photos, brand kits, and AI-powered design tools.',
       price: 1500,
-      image: 'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="20" fill="#8fd3f4"/><text x="60" y="72" text-anchor="middle" fill="#1a1a1a" font-family="Arial" font-weight="bold" font-size="24">C</text></svg>').toString('base64'),
+      image: '/products/canva.ico',
       categoryId: designCat.id, vendorId: vendor1.id,
       tags: JSON.stringify(['canva', 'design', 'graphics', 'pro']),
       variants: [
@@ -305,7 +310,7 @@ async function main() {
       slug: 'ideogram-ai-pro',
       description: 'Ideogram AI Pro subscription. AI-powered image generation with text integration.',
       price: 1490,
-      image: 'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="20" fill="#6366f1"/><text x="60" y="72" text-anchor="middle" fill="#fff" font-family="Arial" font-weight="bold" font-size="20">I</text></svg>').toString('base64'),
+      image: '/products/ideogram.ico',
       categoryId: designCat.id, vendorId: vendor2.id,
       tags: JSON.stringify(['ideogram', 'ai', 'image', 'design']),
       variants: [
@@ -392,6 +397,19 @@ async function main() {
       where: { slug: p.slug },
       update: { content: p.content, isPublished: p.isPublished },
       create: p,
+    });
+  }
+
+  // Seed Banners
+  const defaultBanners = [
+    { title: 'World of Warcraft', subtitle: 'Buy WOW Gold, Items & Accounts', image: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?ixlib=rb-4.0.3&auto=format&fit=crop&w=2070&q=80', sortOrder: 1 },
+    { title: 'League of Legends', subtitle: 'Accounts & Riot Points', image: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?ixlib=rb-4.0.3&auto=format&fit=crop&w=2071&q=80', sortOrder: 2 },
+    { title: 'Path of Exile', subtitle: 'Divine Orbs & Items', image: 'https://images.unsplash.com/photo-1538481199705-c710c4e965fc?ixlib=rb-4.0.3&auto=format&fit=crop&w=2165&q=80', sortOrder: 3 },
+  ];
+
+  for (const b of defaultBanners) {
+    await prisma.banner.create({
+      data: b,
     });
   }
 

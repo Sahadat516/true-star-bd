@@ -1,0 +1,46 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Product Variant Foundation API",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/v1/variants": {
+      "post": {
+        "summary": "Create a new product variant",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateVariantRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Variant created" }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CreateVariantRequest": {
+        "type": "object",
+        "properties": {
+          "productId": { "type": "string" },
+          "sku": { "type": "string" },
+          "selections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": { "type": "string" },
+                "value": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}\n

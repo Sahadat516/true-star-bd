@@ -1,0 +1,30 @@
+errors:
+  USER_NOT_FOUND:
+    httpStatus: 404
+    message: "The requested user profile does not exist."
+    resolution: "Ensure the provided User ID is correct."
+  
+  IDENTITY_NOT_FOUND:
+    httpStatus: 404
+    message: "No user profile is associated with the provided Identity ID."
+    resolution: "Verify the Identity ID is registered."
+  
+  USER_ALREADY_EXISTS:
+    httpStatus: 409
+    message: "A user profile for this identity already exists."
+    resolution: "Retrieve the existing profile instead of creating a new one."
+  
+  USERNAME_TAKEN:
+    httpStatus: 409
+    message: "The requested username is already in use."
+    resolution: "Prompt the user to select a different username."
+
+  USER_ARCHIVED:
+    httpStatus: 403
+    message: "This operation cannot be performed because the user profile is archived."
+    resolution: "Restore the user profile before attempting modifications."
+  
+  HARD_DELETED_RESTORATION_DENIED:
+    httpStatus: 400
+    message: "Cannot restore a hard-deleted user profile."
+    resolution: "A new identity and profile must be created."

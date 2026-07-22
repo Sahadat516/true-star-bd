@@ -7,6 +7,17 @@ const prisma = new PrismaClient();
 
 // ======== PUBLIC PAGES ========
 
+// Get all active banners for homepage
+router.get('/banners', async (req, res) => {
+  try {
+    const banners = await prisma.banner.findMany({
+      where: { isActive: true },
+      orderBy: { sortOrder: 'asc' },
+    });
+    res.json({ banners });
+  } catch (error) { res.status(500).json({ error: error.message }); }
+});
+
 // Get all published pages
 router.get('/pages', async (req, res) => {
   try {

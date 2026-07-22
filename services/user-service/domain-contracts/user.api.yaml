@@ -1,0 +1,79 @@
+openapi: 3.0.3
+info:
+  title: User Platform API
+  version: 1.0.0
+  description: Public and Internal APIs for User Profile Management
+paths:
+  /users:
+    post:
+      summary: Create a new user profile foundation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [identityId]
+              properties:
+                identityId: { type: string, format: uuid }
+                displayName: { type: string }
+                username: { type: string }
+      responses:
+        '201':
+          description: User created
+  /users/{id}:
+    get:
+      summary: Get user profile by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: User profile data
+        '404':
+          description: User not found
+  /users/by-identity/{identityId}:
+    get:
+      summary: Get user profile by Identity ID
+      parameters:
+        - name: identityId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: User profile data
+        '404':
+          description: User not found
+  /users/{id}/archive:
+    post:
+      summary: Soft archive a user profile
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: User archived
+  /users/{id}/restore:
+    post:
+      summary: Restore an archived user profile
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: User restored

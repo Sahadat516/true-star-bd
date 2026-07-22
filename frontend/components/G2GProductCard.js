@@ -53,30 +53,36 @@ export default function G2GProductCard({ product, language, addToCart }) {
         <Link href={`/product/${product.slug}`}>
           <h3 className="font-bold text-sm line-clamp-2 mt-0.5 hover:text-primary-600 transition-colors">{product.name}</h3>
         </Link>
-        <div className="flex items-center gap-1 mt-1.5">
-          <div className="flex">
-            {[...Array(5)].map((_, i) => (
-              <Star key={i} className={`w-3 h-3 ${i < Math.round(avgRating) ? 'text-yellow-400 fill-yellow-400' : 'text-gray-200 dark:text-gray-700'}`} />
-            ))}
+        <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+          <div className="text-[10px] font-medium text-gray-500 dark:text-gray-400">
+            Stock: <span className="text-gray-800 dark:text-gray-200">{product.stock > 0 ? product.stock : (product.stock === -1 ? '999+' : 'Out')}</span>
           </div>
-          <span className="text-[10px] text-gray-400">({product._count?.reviews || 0})</span>
           <span className="text-[10px] text-gray-300 dark:text-gray-600">·</span>
-          <span className="text-[10px] font-medium text-green-600">{product._count?.orderItems || 0} sold</span>
+          <span className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400">{product._count?.orderItems || 0} Successful Sales</span>
         </div>
         <div className="mt-2 flex items-baseline gap-2">
           <span className="text-lg font-extrabold text-primary-600 dark:text-primary-400">৳{price?.toLocaleString()}</span>
           {oldPrice && <span className="text-sm text-gray-400 line-through">৳{oldPrice.toLocaleString()}</span>}
         </div>
-        <div className="mt-2 flex items-center gap-1.5">
-          <div className="w-4 h-4 rounded-full bg-gradient-to-br from-gray-300 to-gray-400 dark:from-gray-600 dark:to-gray-700 flex items-center justify-center text-[8px] text-white font-bold">
-            {product.vendor?.businessName?.[0] || 'T'}
+        <div className="mt-2 flex items-center justify-between">
+          <div className="flex items-center gap-1.5">
+            <div className="relative">
+              <div className="w-5 h-5 rounded-full bg-gradient-to-br from-gray-300 to-gray-400 dark:from-gray-600 dark:to-gray-700 flex items-center justify-center text-[10px] text-white font-bold">
+                {product.vendor?.businessName?.[0] || 'T'}
+              </div>
+              <div className="absolute -bottom-0.5 -right-0.5 w-2 h-2 bg-green-500 border border-white dark:border-[#0f172a] rounded-full"></div>
+            </div>
+            <span className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 truncate max-w-[80px]">{product.vendor?.businessName || 'TRUE STAR'}</span>
           </div>
-          <span className="text-[11px] text-gray-500 dark:text-gray-400 truncate">{product.vendor?.businessName || 'TRUE STAR BD'}</span>
+          <div className="flex items-center gap-1 bg-yellow-50 dark:bg-yellow-900/20 text-yellow-600 dark:text-yellow-500 px-1.5 py-0.5 rounded text-[9px] font-bold">
+            <Star className="w-2.5 h-2.5 fill-current" /> {avgRating.toFixed(1)}
+          </div>
         </div>
-        <div className="mt-3 flex items-center gap-2 text-[10px] text-gray-400">
-          <span className="flex items-center gap-0.5"><Clock className="w-2.5 h-2.5" /> Instant</span>
+        
+        <div className="mt-3 flex items-center gap-2 text-[10px] text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-[#1e293b] p-2 rounded-lg border border-gray-100 dark:border-gray-800">
+          <span className="flex items-center gap-1 font-medium"><Clock className="w-3 h-3 text-primary-500" /> {product.vendor?.responseTime || '< 15 Mins'}</span>
           <span className="text-gray-300 dark:text-gray-600">|</span>
-          <span className="flex items-center gap-0.5"><Shield className="w-2.5 h-2.5" /> Secure</span>
+          <span className="flex items-center gap-1"><Shield className="w-3 h-3 text-emerald-500" /> GamerProtect</span>
         </div>
         {addToCart && (
           <button onClick={() => addToCart(product, null, 1)}

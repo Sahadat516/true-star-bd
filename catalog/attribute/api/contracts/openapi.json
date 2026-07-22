@@ -1,0 +1,37 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Attribute Framework API",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/v1/attributes": {
+      "post": {
+        "summary": "Create a new attribute definition",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateAttributeRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Attribute created" }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CreateAttributeRequest": {
+        "type": "object",
+        "properties": {
+          "code": { "type": "string" },
+          "name": { "type": "string" },
+          "type": { "type": "string" }
+        }
+      }
+    }
+  }
+}\n

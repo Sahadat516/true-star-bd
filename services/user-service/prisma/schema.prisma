@@ -1,0 +1,205 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model UserProfile {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  identityId        String    @unique @db.Uuid
+  displayName       String?
+  username          String?   @unique
+  profileVisibility String    @default("PRIVATE")
+  status            String    @default("ACTIVE") // DRAFT, INCOMPLETE, ACTIVE, RESTRICTED, ARCHIVED
+firstName         String?
+  lastName          String?
+  middleName        String?
+  preferredName     String?
+  bio               String?
+  headline          String?
+  dateOfBirth       DateTime? @db.Date
+  gender            String?
+  languageRef       String?
+  timezoneRef       String?
+  websiteUrl        String?
+  completionScore   Int       @default(0)
+  createdAt         DateTime  @default(now()) @db.Timestamptz
+  updatedAt         DateTime  @updatedAt @db.Timestamptz
+  archivedAt        DateTime? @db.Timestamptz
+  metadata          Json?
+  version           Int       @default(1)
+
+  audits            UserAudit[]
+  avatar            Avatar?
+  preferences       UserPreferences?
+  localization      Localization?
+
+  @@map("user_profiles")
+}
+
+model UserAudit {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userProfileId     String    @db.Uuid
+  action            String
+  metadata          Json?
+  createdAt         DateTime  @default(now()) @db.Timestamptz
+
+  profile           UserProfile @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
+
+  @@index([userProfileId])
+  @@map("user_audits")
+}
+
+
+model MediaAsset {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  storageKey     String    @unique
+  mimeType       String
+  fileSize       Int
+  hashDigest     String?
+  visibility     String    @default("PUBLIC")
+  status         String    @default("PENDING_UPLOAD") // PENDING_UPLOAD, UPLOADED, PROCESSING, AVAILABLE, ARCHIVED, DELETED
+  mediaType      String    @default("IMAGE")
+  metadata       Json?
+  ownerId        String    @db.Uuid
+  createdAt      DateTime  @default(now()) @db.Timestamptz
+  updatedAt      DateTime  @updatedAt @db.Timestamptz
+
+  audits         MediaAudit[]
+  avatars        Avatar[]
+
+  @@map("media_assets")
+}
+
+model Avatar {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId         String    @unique @db.Uuid
+  mediaAssetId   String    @unique @db.Uuid
+  isPrimary      Boolean   @default(true)
+  createdAt      DateTime  @default(now()) @db.Timestamptz
+
+  mediaAsset     MediaAsset @relation(fields: [mediaAssetId], references: [id], onDelete: Cascade)
+  userProfile    UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("avatars")
+}
+
+model MediaAudit {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  mediaAssetId   String    @db.Uuid
+  action         String
+  metadata       Json?
+  createdAt      DateTime  @default(now()) @db.Timestamptz
+
+  mediaAsset     MediaAsset @relation(fields: [mediaAssetId], references: [id], onDelete: Cascade)
+
+  @@map("media_audits")
+}
+
+
+model UserPreferences {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId         String    @unique @db.Uuid
+  archivedAt     DateTime? @db.Timestamptz
+  version        Int       @default(1)
+  status         String    @default("ACTIVE") // ACTIVE, ARCHIVED
+  createdAt      DateTime  @default(now()) @db.Timestamptz
+  updatedAt      DateTime  @updatedAt @db.Timestamptz
+
+  userProfile    UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+  audits         PreferenceAudit[]
+  entries        PreferenceEntry[]
+
+  @@map("user_preferences")
+}
+
+model PreferenceAudit {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userPreferencesId String    @db.Uuid
+  action            String
+  metadata          Json?
+  createdAt         DateTime  @default(now()) @db.Timestamptz
+
+  preferences       UserPreferences @relation(fields: [userPreferencesId], references: [id], onDelete: Cascade)
+
+  @@map("preference_audits")
+}
+
+
+model PreferenceEntry {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userPreferencesId String    @db.Uuid
+  category          String
+  key               String
+  value             Json
+  createdAt         DateTime  @default(now()) @db.Timestamptz
+  updatedAt         DateTime  @updatedAt @db.Timestamptz
+
+  preferences       UserPreferences @relation(fields: [userPreferencesId], references: [id], onDelete: Cascade)
+
+  @@unique([userPreferencesId, category, key])
+  @@index([userPreferencesId])
+  @@map("preference_entries")
+}
+
+
+model SharedConfiguration {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  scope          String    @default("GLOBAL") // GLOBAL, MARKETPLACE, REGION
+  scopeId        String?   @db.Uuid
+  category       String
+  key            String
+  value          Json
+  isActive       Boolean   @default(true)
+  version        Int       @default(1)
+  createdAt      DateTime  @default(now()) @db.Timestamptz
+  updatedAt      DateTime  @updatedAt @db.Timestamptz
+
+  @@unique([scope, scopeId, category, key])
+  @@map("shared_configurations")
+}
+
+
+model Localization {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String    @unique @db.Uuid
+  localeCode        String    @default("en-US")
+  languageCode      String    @default("en")
+  countryCode       String    @default("US")
+  regionCode        String?
+  timezone          String    @default("UTC")
+  dateFormat        String    @default("YYYY-MM-DD")
+  timeFormat        String    @default("24h")
+  numberFormat      String    @default("en-US")
+  measurementSystem String    @default("METRIC")
+  calendarSystem    String    @default("GREGORIAN")
+  textDirection     String    @default("LTR")
+  version           Int       @default(1)
+  isActive          Boolean   @default(true)
+  metadata          Json?
+  
+  createdAt         DateTime  @default(now()) @db.Timestamptz
+  updatedAt         DateTime  @updatedAt @db.Timestamptz
+  archivedAt        DateTime? @db.Timestamptz
+
+  userProfile       UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+  audits            LocalizationAudit[]
+
+  @@map("localizations")
+}
+
+model LocalizationAudit {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  localizationId    String    @db.Uuid
+  action            String
+  metadata          Json?
+  createdAt         DateTime  @default(now()) @db.Timestamptz
+
+  localization      Localization @relation(fields: [localizationId], references: [id], onDelete: Cascade)
+
+  @@index([localizationId])
+  @@map("localization_audits")
+}

@@ -1,0 +1,6 @@
+export interface ReputationEvent { type: string; timestamp: Date; }
+export class ReputationCreated implements ReputationEvent { type = 'ReputationCreated'; constructor(public readonly sellerId: string, public readonly reputationId: string, public timestamp: Date = new Date()) {} }
+export class ReputationUpdated implements ReputationEvent { type = 'ReputationUpdated'; constructor(public readonly reputationId: string, public readonly version: number, public timestamp: Date = new Date()) {} }
+export class ReputationArchived implements ReputationEvent { type = 'ReputationArchived'; constructor(public readonly reputationId: string, public timestamp: Date = new Date()) {} }
+export class ReputationRestored implements ReputationEvent { type = 'ReputationRestored'; constructor(public readonly reputationId: string, public timestamp: Date = new Date()) {} }
+export class TrustScoreChanged implements ReputationEvent { type = 'TrustScoreChanged'; constructor(public readonly reputationId: string, public readonly oldScore: number, public readonly newScore: number, public timestamp: Date = new Date()) {} }\n

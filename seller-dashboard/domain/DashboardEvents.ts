@@ -1,0 +1,7 @@
+export interface DashboardEvent { type: string; timestamp: Date; }
+export class DashboardCreated implements DashboardEvent { type = 'DashboardCreated'; constructor(public readonly dashboardId: string, public timestamp: Date = new Date()) {} }
+export class DashboardUpdated implements DashboardEvent { type = 'DashboardUpdated'; constructor(public readonly dashboardId: string, public readonly version: number, public timestamp: Date = new Date()) {} }
+export class WidgetAdded implements DashboardEvent { type = 'WidgetAdded'; constructor(public readonly dashboardId: string, public readonly widgetId: string, public timestamp: Date = new Date()) {} }
+export class WidgetRemoved implements DashboardEvent { type = 'WidgetRemoved'; constructor(public readonly dashboardId: string, public readonly widgetId: string, public timestamp: Date = new Date()) {} }
+export class DashboardArchived implements DashboardEvent { type = 'DashboardArchived'; constructor(public readonly dashboardId: string, public timestamp: Date = new Date()) {} }
+export class DashboardRestored implements DashboardEvent { type = 'DashboardRestored'; constructor(public readonly dashboardId: string, public timestamp: Date = new Date()) {} }\n

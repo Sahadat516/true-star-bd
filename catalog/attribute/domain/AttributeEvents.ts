@@ -1,0 +1,6 @@
+export interface AttributeEvent { type: string; timestamp: Date; }
+export class AttributeCreated implements AttributeEvent { type = 'AttributeCreated'; constructor(public readonly attributeId: string, public timestamp: Date = new Date()) {} }
+export class AttributeUpdated implements AttributeEvent { type = 'AttributeUpdated'; constructor(public readonly attributeId: string, public readonly version: number, public timestamp: Date = new Date()) {} }
+export class AttributeArchived implements AttributeEvent { type = 'AttributeArchived'; constructor(public readonly attributeId: string, public timestamp: Date = new Date()) {} }
+export class AttributeRestored implements AttributeEvent { type = 'AttributeRestored'; constructor(public readonly attributeId: string, public timestamp: Date = new Date()) {} }
+export class AttributeVersionCreated implements AttributeEvent { type = 'AttributeVersionCreated'; constructor(public readonly attributeId: string, public readonly newVersion: number, public timestamp: Date = new Date()) {} }\n

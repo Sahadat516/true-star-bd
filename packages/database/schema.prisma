@@ -1,0 +1,13 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+  previewFeatures = ["tracing", "metrics"]
+}
+
+// Enterprise Foundation
+// Models and schemas will be defined here by the domain services.
+// No implementation for now as per sprint 01.2 rules.

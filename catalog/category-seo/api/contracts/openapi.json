@@ -1,0 +1,38 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Category SEO Foundation API",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/v1/category-seo": {
+      "post": {
+        "summary": "Create a new category SEO profile",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateSeoProfileRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "SEO Profile created" }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CreateSeoProfileRequest": {
+        "type": "object",
+        "properties": {
+          "categoryId": { "type": "string" },
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "canonicalUrl": { "type": "string", "nullable": true }
+        }
+      }
+    }
+  }
+}\n

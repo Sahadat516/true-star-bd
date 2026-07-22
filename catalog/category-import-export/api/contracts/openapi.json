@@ -1,0 +1,37 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Category Import/Export API",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/v1/import-jobs": {
+      "post": {
+        "summary": "Create an import job",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateImportJobRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Import Job created" }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CreateImportJobRequest": {
+        "type": "object",
+        "properties": {
+          "sourceUri": { "type": "string" },
+          "isDryRun": { "type": "boolean" },
+          "mappingProfile": { "type": "object" }
+        }
+      }
+    }
+  }
+}\n

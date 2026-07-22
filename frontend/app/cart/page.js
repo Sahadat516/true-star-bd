@@ -6,7 +6,8 @@ import { useApp } from '../../components/AppContext'
 import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 import GatewayIcon from '../../components/GatewayLogos'
-import { ShoppingCart, Trash2, ArrowLeft, Minus, Plus, ShoppingBag, CreditCard, Shield, Zap, Tag, Heart, Star, ChevronRight, Package, Truck } from 'lucide-react'
+import G2GProductCard from '../../components/G2GProductCard'
+import { ShoppingCart, Trash2, ArrowLeft, Minus, Plus, ShoppingBag, CreditCard, Shield, Zap, Tag, Heart, Star, ChevronRight, Package, Truck, Image as ImageIcon } from 'lucide-react'
 
 function CartContent() {
   const { cart, addToCart, removeFromCart, clearCart, cartTotal, cartCount, language } = useApp()
@@ -94,9 +95,12 @@ function CartContent() {
               const imgSrc = item.product.image || null
 
               return (
-                <div key={index} className="bg-white dark:bg-[#131316] rounded-2xl border border-gray-100 dark:border-gray-800 p-4 flex gap-4 group hover:shadow-md transition-all animate-fade-in">
-                  <Link href={`/product/${item.product.slug}`} className="w-20 h-20 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900 rounded-xl flex items-center justify-center text-2xl shrink-0 overflow-hidden">
-                    {imgSrc ? <img src={imgSrc} className="w-full h-full object-contain p-2" /> : '📦'}
+                <div key={index} className="bg-white dark:bg-[#1a1a1e] rounded-3xl border border-gray-100 dark:border-gray-800 p-5 flex gap-5 group hover:shadow-lg hover:border-primary-100 dark:hover:border-primary-900/30 transition-all animate-fade-in relative overflow-hidden">
+                  {/* Decorative background glow on hover */}
+                  <div className="absolute inset-0 bg-gradient-to-r from-primary-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"></div>
+                  
+                  <Link href={`/product/${item.product.slug}`} className="w-24 h-24 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900 rounded-2xl flex items-center justify-center text-3xl shrink-0 overflow-hidden relative z-10 border border-gray-100 dark:border-gray-700">
+                    {imgSrc ? <img src={imgSrc} className="w-full h-full object-contain p-2 group-hover:scale-110 transition-transform" /> : <ImageIcon className="w-8 h-8 text-gray-300" />}
                   </Link>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between">
@@ -146,7 +150,7 @@ function CartContent() {
 
           {/* Summary */}
           <div className="lg:col-span-1">
-            <div className="bg-white dark:bg-[#131316] rounded-2xl border border-gray-100 dark:border-gray-800 p-6 sticky top-28">
+            <div className="bg-white dark:bg-[#1a1a1e] rounded-3xl border border-gray-100 dark:border-gray-800 p-6 sticky top-28 shadow-sm">
               <h2 className="font-bold text-lg mb-5 flex items-center gap-2">
                 <Package className="w-5 h-5 text-primary-600" /> {t('summary')}
               </h2>
@@ -199,17 +203,7 @@ function CartContent() {
             </div>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               {relatedProducts.map(p => (
-                <Link key={p.id} href={`/product/${p.slug}`} className="group">
-                  <div className="g2g-product-card">
-                    <div className="aspect-square bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900 flex items-center justify-center p-4">
-                      {p.image ? <img src={p.image} className="w-full h-full object-contain group-hover:scale-110 transition-transform" /> : <span className="text-4xl">📦</span>}
-                    </div>
-                    <div className="p-3">
-                      <p className="font-semibold text-xs line-clamp-2 group-hover:text-primary-600">{p.name}</p>
-                      <p className="text-primary-600 font-extrabold text-sm mt-1">৳{(p.salePrice || p.price)?.toLocaleString()}</p>
-                    </div>
-                  </div>
-                </Link>
+                <G2GProductCard key={p.id} product={p} language={language} addToCart={addToCart} />
               ))}
             </div>
           </section>

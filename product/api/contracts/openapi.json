@@ -1,0 +1,39 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Product Platform Foundation API",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/v1/products": {
+      "post": {
+        "summary": "Create a new product",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateProductRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Product created" }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CreateProductRequest": {
+        "type": "object",
+        "properties": {
+          "sellerId": { "type": "string" },
+          "sku": { "type": "string" },
+          "slug": { "type": "string" },
+          "catalogId": { "type": "string" },
+          "categoryId": { "type": "string" }
+        }
+      }
+    }
+  }
+}\n

@@ -1,0 +1,6 @@
+export interface LocalizationEvent { type: string; timestamp: Date; }
+export class LocalizationCreated implements LocalizationEvent { type = 'LocalizationCreated'; constructor(public readonly localizationId: string, public timestamp: Date = new Date()) {} }
+export class LocalizationUpdated implements LocalizationEvent { type = 'LocalizationUpdated'; constructor(public readonly localizationId: string, public readonly version: number, public timestamp: Date = new Date()) {} }
+export class LocalizationArchived implements LocalizationEvent { type = 'LocalizationArchived'; constructor(public readonly localizationId: string, public timestamp: Date = new Date()) {} }
+export class LocalizationRestored implements LocalizationEvent { type = 'LocalizationRestored'; constructor(public readonly localizationId: string, public timestamp: Date = new Date()) {} }
+export class FallbackUpdated implements LocalizationEvent { type = 'FallbackUpdated'; constructor(public readonly localizationId: string, public timestamp: Date = new Date()) {} }\n

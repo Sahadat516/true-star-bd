@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 80">
+  <rect width="200" height="80" rx="8" fill="#F0B90B"/>
+  <text x="100" y="52" text-anchor="middle" font-family="Arial,sans-serif" font-weight="bold" font-size="28" fill="#1E1E1E">Binance</text>
+  <rect x="14" y="30" width="20" height="20" rx="3" fill="#1E1E1E" opacity="0.2" transform="rotate(45 24 40)"/>
+</svg>

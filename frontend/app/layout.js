@@ -2,6 +2,7 @@ import './globals.css'
 import { AppProvider } from '../components/AppContext'
 import MetaPixel from '../components/MetaPixel'
 import dynamic from 'next/dynamic'
+import AIChatbot from '../components/AIChatbot'
 
 const BackToTop = dynamic(() => import('../components/BackToTop'), { ssr: false })
 
@@ -41,6 +42,11 @@ export const metadata = {
   other: { 'google-site-verification': process.env.NEXT_PUBLIC_GOOGLE_VERIFICATION || '' },
 }
 
+import { Inter, Outfit } from 'next/font/google';
+
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
+const outfit = Outfit({ subsets: ['latin'], variable: '--font-outfit' });
+
 export default function RootLayout({ children }) {
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -70,7 +76,7 @@ export default function RootLayout({ children }) {
   }
 
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${outfit.variable}`}>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -79,9 +85,13 @@ export default function RootLayout({ children }) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }} />
       </head>
-      <body className="min-h-screen bg-gray-50 dark:bg-[#0f172a]">
+      <body className={`min-h-screen bg-gray-50 dark:bg-[#060813] font-sans antialiased text-slate-800 dark:text-slate-200 selection:bg-blue-600/30 selection:text-blue-200`}>
         <MetaPixel />
-        <AppProvider>{children}<BackToTop /></AppProvider>
+        <AppProvider>
+          {children}
+          <BackToTop />
+          <AIChatbot />
+        </AppProvider>
       </body>
     </html>
   )

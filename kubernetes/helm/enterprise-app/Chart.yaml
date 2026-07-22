@@ -1,0 +1,4 @@
+apiVersion: v2
+name: enterprise-app
+description: A Helm chart for Enterprise Marketplace
+version: 0.1.0

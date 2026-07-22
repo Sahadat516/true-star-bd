@@ -1,0 +1,3 @@
+export interface ModerationEvent { type: string; timestamp: Date; }
+export class ModerationStarted implements ModerationEvent { type = 'ModerationStarted'; constructor(public readonly moderationId: string, public timestamp: Date = new Date()) {} }
+export class ModerationCompleted implements ModerationEvent { type = 'ModerationCompleted'; constructor(public readonly moderationId: string, public readonly decision: string, public timestamp: Date = new Date()) {} }\n

@@ -1,0 +1,6 @@
+export interface RatingEvent { type: string; timestamp: Date; }
+export class RatingCreated implements RatingEvent { type = 'RatingCreated'; constructor(public readonly transactionId: string, public readonly ratingId: string, public timestamp: Date = new Date()) {} }
+export class RatingUpdated implements RatingEvent { type = 'RatingUpdated'; constructor(public readonly ratingId: string, public readonly version: number, public timestamp: Date = new Date()) {} }
+export class RatingArchived implements RatingEvent { type = 'RatingArchived'; constructor(public readonly ratingId: string, public timestamp: Date = new Date()) {} }
+export class RatingRestored implements RatingEvent { type = 'RatingRestored'; constructor(public readonly ratingId: string, public timestamp: Date = new Date()) {} }
+export class WeightedScoreCalculated implements RatingEvent { type = 'WeightedScoreCalculated'; constructor(public readonly ratingId: string, public readonly score: number, public timestamp: Date = new Date()) {} }\n

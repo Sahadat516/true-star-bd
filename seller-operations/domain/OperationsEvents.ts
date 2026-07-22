@@ -1,0 +1,6 @@
+export interface OperationsEvent { type: string; timestamp: Date; }
+export class OperationsProfileCreated implements OperationsEvent { type = 'OperationsProfileCreated'; constructor(public readonly operationsId: string, public timestamp: Date = new Date()) {} }
+export class OperationsProfileUpdated implements OperationsEvent { type = 'OperationsProfileUpdated'; constructor(public readonly operationsId: string, public readonly version: number, public timestamp: Date = new Date()) {} }
+export class WorkspaceConfigured implements OperationsEvent { type = 'WorkspaceConfigured'; constructor(public readonly operationsId: string, public readonly workspaceId: string, public timestamp: Date = new Date()) {} }
+export class OperationsArchived implements OperationsEvent { type = 'OperationsArchived'; constructor(public readonly operationsId: string, public timestamp: Date = new Date()) {} }
+export class OperationsRestored implements OperationsEvent { type = 'OperationsRestored'; constructor(public readonly operationsId: string, public timestamp: Date = new Date()) {} }\n

@@ -1,0 +1,31 @@
+permissions:
+  roles:
+    USER_ADMIN:
+      description: "Super admin role capable of overriding all user actions."
+      granted:
+        - "user:read:*"
+        - "user:write:*"
+        - "user:archive"
+        - "user:restore"
+    
+    SUPPORT_AGENT:
+      description: "Customer support role."
+      granted:
+        - "user:read:*"
+        - "user:write:preferences"
+  
+  abac_attributes:
+    OWNER:
+      condition: "request.userId == target.userId"
+      granted:
+        - "user:read:self"
+        - "user:write:self"
+        - "user:archive:self"
+
+  resources:
+    user.profile:
+      actions:
+        read: "View profile data."
+        write: "Modify profile data."
+        archive: "Trigger soft-delete."
+        restore: "Restore soft-deleted profile."

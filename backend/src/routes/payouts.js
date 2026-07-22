@@ -40,7 +40,8 @@ router.get('/vendor/stats', auth(['VENDOR', 'ADMIN', 'SUPER_ADMIN']), async (req
     const pendingWithdrawals = vendor.payoutRequests
       .filter(p => p.status === 'PENDING' || p.status === 'APPROVED')
       .reduce((sum, p) => sum + p.netAmount, 0)
-    res.json({ totalEarnings, pendingBalance, totalWithdrawn, pendingWithdrawals, availableBalance: pendingBalance - pendingWithdrawals })
+    const availableBalance = vendor.availableBalance
+    res.json({ totalEarnings, pendingBalance, totalWithdrawn, pendingWithdrawals, availableBalance })
   } catch (e) { res.status(500).json({ error: e.message }) }
 })
 
@@ -63,16 +64,16 @@ router.post('/request', auth(['VENDOR', 'ADMIN', 'SUPER_ADMIN']), async (req, re
     if (!paymentMethod) return res.status(400).json({ error: 'Payment method required' })
     const vendor = await prisma.vendor.findUnique({ where: { userId: req.user.id } })
     if (!vendor) return res.status(404).json({ error: 'Vendor not found' })
-    if (vendor.pendingBalance < amount) return res.status(400).json({ error: 'Insufficient balance' })
+    if (vendor.availableBalance < amount) return res.status(400).json({ error: 'Insufficient balance' })
     const fee = getPayoutFee(amount)
     const netAmount = amount - fee
     const payout = await prisma.payoutRequest.create({
       data: { vendorId: vendor.id, amount, fee, netAmount, paymentMethod, accountDetails: accountDetails ? JSON.stringify(accountDetails) : null }
     })
-    // Decrement pending balance immediately to prevent double-spending
+    // Decrement available balance immediately to prevent double-spending
     await prisma.vendor.update({
       where: { id: vendor.id },
-      data: { pendingBalance: { decrement: amount } }
+      data: { availableBalance: { decrement: amount } }
     })
     res.json({ payout })
   } catch (e) { res.status(500).json({ error: e.message }) }
@@ -111,10 +112,10 @@ router.patch('/admin/:id/reject', auth(['ADMIN', 'SUPER_ADMIN']), async (req, re
     await prisma.payoutRequest.update({
       where: { id }, data: { status: 'REJECTED', rejectionReason, processedBy: req.user.id, processedAt: new Date() }
     })
-    // Reduce pending balance back? Actually, pending balance was reduced on request, restore it
+    // Restore available balance if rejected
     await prisma.vendor.update({
       where: { id: payout.vendorId },
-      data: { pendingBalance: { increment: payout.amount } }
+      data: { availableBalance: { increment: payout.amount } }
     })
     res.json({ success: true })
   } catch (e) { res.status(500).json({ error: e.message }) }
@@ -129,7 +130,7 @@ router.patch('/admin/:id/complete', auth(['ADMIN', 'SUPER_ADMIN']), async (req, 
     await prisma.payoutRequest.update({
       where: { id }, data: { status: 'COMPLETED', processedBy: req.user.id, processedAt: new Date(), notes: transactionId ? `TX: ${transactionId}` : undefined }
     })
-    // pendingBalance was already decremented on request creation, no further deduction needed
+    // availableBalance was already decremented on request creation, no further deduction needed
     res.json({ success: true })
   } catch (e) { res.status(500).json({ error: e.message }) }
 })
@@ -137,15 +138,15 @@ router.patch('/admin/:id/complete', auth(['ADMIN', 'SUPER_ADMIN']), async (req, 
 // Auto-settlement creation (admin only)
 router.post('/admin/settle', auth(['ADMIN', 'SUPER_ADMIN']), async (req, res) => {
   try {
-    const vendors = await prisma.vendor.findMany({ where: { pendingBalance: { gt: 0 } } })
+    const vendors = await prisma.vendor.findMany({ where: { availableBalance: { gt: 0 } } })
     const settlements = []
     for (const vendor of vendors) {
-      const commission = vendor.pendingBalance * (vendor.commission / 100)
-      const netAmount = vendor.pendingBalance - commission
+      const commission = vendor.availableBalance * (vendor.commission / 100)
+      const netAmount = vendor.availableBalance - commission
       const settlement = await prisma.settlement.create({
         data: {
           vendorId: vendor.id,
-          amount: vendor.pendingBalance,
+          amount: vendor.availableBalance,
           commission,
           netAmount,
           periodStart: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
@@ -156,7 +157,7 @@ router.post('/admin/settle', auth(['ADMIN', 'SUPER_ADMIN']), async (req, res) =>
       await prisma.payoutRequest.create({
         data: {
           vendorId: vendor.id,
-          amount: vendor.pendingBalance,
+          amount: vendor.availableBalance,
           fee: commission,
           netAmount,
           paymentMethod: 'Auto Settlement',
@@ -165,7 +166,7 @@ router.post('/admin/settle', auth(['ADMIN', 'SUPER_ADMIN']), async (req, res) =>
       })
       await prisma.vendor.update({
         where: { id: vendor.id },
-        data: { pendingBalance: 0 }
+        data: { availableBalance: 0 }
       })
       settlements.push(settlement)
     }

@@ -1,0 +1,23 @@
+Metadata-Version: 2.4
+Name: ptbg
+Version: 0.1.0
+Summary: Project Titan Blueprint Generator CLI
+Requires-Python: >=3.13
+Description-Content-Type: text/markdown
+License-File: LICENSE
+Requires-Dist: typer>=0.12.3
+Requires-Dist: rich>=13.7.1
+Requires-Dist: pydantic>=2.7.1
+Requires-Dist: jinja2>=3.1.4
+Requires-Dist: pyyaml>=6.0.1
+Dynamic: license-file
+
+# Project Titan Blueprint Generator (PTBG)
+
+A production-ready CLI foundation for documentation generation.
+
+## Usage
+
+```bash
+ptbg --help
+```

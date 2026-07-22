@@ -1,0 +1,63 @@
+asyncapi: 3.0.0
+info:
+  title: User Platform Events
+  version: 1.0.0
+  description: Domain events published and consumed by the User Platform
+
+channels:
+  user.lifecycle:
+    address: 'user.events'
+    messages:
+      UserCreatedEvent:
+        $ref: '#/components/messages/UserCreatedEvent'
+      UserArchivedEvent:
+        $ref: '#/components/messages/UserArchivedEvent'
+      UserRestoredEvent:
+        $ref: '#/components/messages/UserRestoredEvent'
+
+  identity.lifecycle:
+    address: 'identity.events'
+    messages:
+      IdentityRegisteredEvent:
+        $ref: '#/components/messages/IdentityRegisteredEvent'
+      IdentityDeletedEvent:
+        $ref: '#/components/messages/IdentityDeletedEvent'
+
+components:
+  messages:
+    UserCreatedEvent:
+      name: UserCreatedEvent
+      payload:
+        type: object
+        properties:
+          correlationId: { type: string, format: uuid }
+          userId: { type: string, format: uuid }
+          identityId: { type: string, format: uuid }
+    UserArchivedEvent:
+      name: UserArchivedEvent
+      payload:
+        type: object
+        properties:
+          correlationId: { type: string, format: uuid }
+          userId: { type: string, format: uuid }
+    UserRestoredEvent:
+      name: UserRestoredEvent
+      payload:
+        type: object
+        properties:
+          correlationId: { type: string, format: uuid }
+          userId: { type: string, format: uuid }
+    IdentityRegisteredEvent:
+      name: IdentityRegisteredEvent
+      payload:
+        type: object
+        properties:
+          correlationId: { type: string, format: uuid }
+          identityId: { type: string, format: uuid }
+    IdentityDeletedEvent:
+      name: IdentityDeletedEvent
+      payload:
+        type: object
+        properties:
+          correlationId: { type: string, format: uuid }
+          identityId: { type: string, format: uuid }

@@ -29,7 +29,8 @@ app.use('/api/users', require('./routes/users'));
 app.use('/api/products', require('./routes/products'));
 app.use('/api/categories', require('./routes/categories'));
 app.use('/api/orders', require('./routes/orders'));
-app.use('/api/payments', require('./routes/payments'));
+app.use('/api/payments', require('./routes/payments')); // Internal legacy payment status
+app.use('/api/payment-gateway', require('./routes/paymentRoutes')); // Real Gateway Webhooks & Callbacks
 app.use('/api/vendors', require('./routes/vendors'));
 app.use('/api/admin', require('./routes/admin'));
 app.use('/api/chat', require('./routes/chat'));
@@ -45,6 +46,7 @@ app.use('/api/admin', require('./routes/adminMonitor'));
 app.use('/api/payouts', require('./routes/payouts'));
 app.use('/api/disputes', require('./routes/disputes'));
 app.use('/api/search', require('./routes/search'));
+app.use('/api/ai', require('./routes/ai'));
 app.use('/uploads', express.static('public/uploads'));
 
 // Health check
@@ -75,9 +77,14 @@ io.on('connection', (socket) => {
 
 app.set('io', io);
 
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 5002;
 httpServer.listen(PORT, () => {
   console.log(`True Star BD API running on port ${PORT}`);
   console.log(`Health: http://localhost:${PORT}/api/health`);
+  
+  // Start Escrow release cron job (runs every hour)
+  const { processEscrowReleases } = require('./services/escrow');
+  setInterval(processEscrowReleases, 1000 * 60 * 60);
+  processEscrowReleases(); // Run once on startup
 });
 

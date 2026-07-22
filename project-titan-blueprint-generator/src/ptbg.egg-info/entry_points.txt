@@ -1,0 +1,2 @@
+[console_scripts]
+ptbg = ptbg.main:app

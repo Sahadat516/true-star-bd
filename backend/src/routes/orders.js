@@ -7,6 +7,32 @@ const prisma = new PrismaClient();
 const { createNotification, notifyOrderPlaced, notifyOrderStatus } = require('../services/notification');
 const { sendEmail, orderPlacedEmail, orderStatusEmail } = require('../services/email');
 
+// Get recent public orders for live ticker
+router.get('/recent', async (req, res) => {
+  try {
+    const recentItems = await prisma.orderItem.findMany({
+      where: { order: { paymentStatus: 'COMPLETED' } },
+      orderBy: { createdAt: 'desc' },
+      take: 10,
+      include: {
+        order: { select: { user: { select: { firstName: true } } } },
+      },
+    });
+    
+    // Map to safe public format
+    const tickerData = recentItems.map(item => ({
+      id: item.id,
+      buyer: item.order?.user?.firstName || 'User',
+      productName: item.productName,
+      time: item.createdAt,
+    }));
+    
+    res.json({ recent: tickerData });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // Create order
 router.post('/', auth, async (req, res) => {
   try {
@@ -221,16 +247,11 @@ router.patch('/vendor/:id/status', vendorAuth, async (req, res) => {
       include: { items: true },
     });
 
-    // Update vendor stats + credit wallet on completion
+    // Update vendor stats on completion
     if (status === 'COMPLETED') {
       const { updateVendorStats, updateSellerRank } = require('../services/sellerRank');
       await updateVendorStats(req.vendor.id);
       await updateSellerRank(req.vendor.id);
-      const earnings = updated.items.reduce((s, i) => s + (i.vendorEarnings || 0), 0);
-      await prisma.vendor.update({
-        where: { id: req.vendor.id },
-        data: { pendingBalance: { increment: earnings }, totalEarnings: { increment: earnings } },
-      });
     }
 
     const io = req.app.get('io');
@@ -260,16 +281,11 @@ router.patch('/:id/confirm-receipt', auth, async (req, res) => {
       data: { status: 'COMPLETED', resolvedAt: new Date() },
     });
 
-    // Update vendor stats + credit wallet
+    // Update vendor stats
     if (order.vendorId) {
       const { updateVendorStats, updateSellerRank } = require('../services/sellerRank');
       await updateVendorStats(order.vendorId);
       await updateSellerRank(order.vendorId);
-      const earnings = updated.items.reduce((s, i) => s + (i.vendorEarnings || 0), 0);
-      await prisma.vendor.update({
-        where: { id: order.vendorId },
-        data: { pendingBalance: { increment: earnings }, totalEarnings: { increment: earnings } },
-      });
     }
 
     const io = req.app.get('io');
@@ -304,6 +320,85 @@ router.post('/:id/dispute', auth, async (req, res) => {
     createNotification({ userId: order.vendorId, title: 'Dispute Filed', message: `A dispute has been filed on order #${order.orderNumber}: ${reason}`, type: 'dispute', link: '/admin', io });
 
     res.status(201).json({ dispute });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Refund order (Admin/Staff only)
+router.post('/:id/refund', auth, async (req, res) => {
+  try {
+    // Only Admin/Staff can process refunds
+    if (!['SUPER_ADMIN', 'ADMIN', 'STAFF'].includes(req.user.role)) {
+      return res.status(403).json({ error: 'Access denied. Only admin/staff can process refunds.' });
+    }
+
+    const { reason, refundToWallet = true } = req.body;
+    
+    const order = await prisma.order.findUnique({
+      where: { id: req.params.id },
+      include: { user: true }
+    });
+
+    if (!order) return res.status(404).json({ error: 'Order not found' });
+    if (['REFUNDED', 'COMPLETED'].includes(order.status) && order.status === 'REFUNDED') {
+      return res.status(400).json({ error: 'Order is already refunded' });
+    }
+
+    // Update order status
+    const updatedOrder = await prisma.order.update({
+      where: { id: req.params.id },
+      data: {
+        status: 'REFUNDED',
+        resolvedAt: new Date(),
+        cancellationReason: reason || 'Refunded by Admin',
+      },
+    });
+
+    // Refund to wallet
+    if (refundToWallet && order.paymentStatus === 'COMPLETED') {
+      await prisma.user.update({
+        where: { id: order.userId },
+        data: {
+          storeCredit: {
+            increment: order.total
+          }
+        }
+      });
+      
+      // Log wallet activity
+      await prisma.activityLog.create({
+        data: {
+          userId: order.userId,
+          action: 'WALLET_REFUND',
+          entity: 'ORDER',
+          entityId: order.id,
+          description: `Refunded ${order.total} ${order.currency} to wallet for order #${order.orderNumber}. Reason: ${reason || 'N/A'}`
+        }
+      });
+    }
+
+    // Adjust vendor balance if escrow was already released or order was completed
+    // (Assuming simple logic here: if vendor earnings were already applied, we need to deduct. 
+    // If escrow hasn't been released, just do nothing to vendor balance)
+    
+    const io = req.app.get('io');
+    notifyOrderStatus({ 
+      io, 
+      order: updatedOrder, 
+      buyerId: order.userId, 
+      vendorId: order.vendorId, 
+      oldStatus: order.status, 
+      newStatus: 'REFUNDED' 
+    });
+
+    const buyer = await prisma.user.findUnique({ where: { id: order.userId }, select: { email: true, firstName: true } });
+    if (buyer) {
+      const emailData = orderStatusEmail({ user: buyer, order: updatedOrder, oldStatus: order.status, newStatus: 'REFUNDED' });
+      sendEmail({ to: buyer.email, ...emailData });
+    }
+
+    res.json({ message: 'Order refunded successfully', order: updatedOrder });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

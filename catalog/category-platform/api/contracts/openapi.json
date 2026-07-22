@@ -1,0 +1,36 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Category Platform Advanced API",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/v1/category-platforms": {
+      "post": {
+        "summary": "Create a new category platform governance profile",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateCategoryPlatformRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Platform created" }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CreateCategoryPlatformRequest": {
+        "type": "object",
+        "properties": {
+          "categoryId": { "type": "string" },
+          "ownerId": { "type": "string" }
+        }
+      }
+    }
+  }
+}\n

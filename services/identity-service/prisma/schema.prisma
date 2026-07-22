@@ -1,0 +1,596 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email             String    @unique
+  username          String?   @unique
+  passwordHash      String?
+  isActive          Boolean   @default(true)
+  accountStatus     String    @default("PENDING_VERIFICATION") // ACTIVE, LOCKED, DISABLED, SUSPENDED, DELETED
+  createdAt         DateTime  @default(now()) @db.Timestamptz
+  updatedAt         DateTime  @updatedAt @db.Timestamptz
+  deletedAt         DateTime? @db.Timestamptz
+  version           Int       @default(1)
+  
+  sessions          Session[]
+  devices           Device[]
+  identities        Identity[]
+  passkeys          PasskeyCredential[]
+  roles             UserRole[]
+  mfaMethods        MfaMethod[]
+  recoveryCodes     RecoveryCode[]
+  consents          Consent[]
+
+    credentials       Credential[]
+  passwordHistories PasswordHistory[]
+
+    verificationRequests VerificationRequest[]
+
+    refreshTokens     RefreshToken[]
+
+    recoveryRequests  RecoveryRequest[]
+
+    externalIdentities ExternalIdentity[]
+
+    riskAssessments RiskAssessment[]
+
+  @@map("users")
+}
+
+model Identity {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String    @db.Uuid
+  provider          String    
+  providerId        String
+  createdAt         DateTime  @default(now()) @db.Timestamptz
+  updatedAt         DateTime  @updatedAt @db.Timestamptz
+
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@unique([provider, providerId])
+  @@map("identities")
+}
+
+model Session {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String    @db.Uuid
+  deviceId          String?   @db.Uuid
+  familyId          String?   @db.Uuid
+  status            String    @default("ACTIVE")
+  ipAddress         String?
+  userAgent         String?
+  lastActivityAt    DateTime  @default(now()) @db.Timestamptz
+  expiresAt         DateTime  @db.Timestamptz
+  createdAt         DateTime  @default(now()) @db.Timestamptz
+  updatedAt         DateTime  @updatedAt @db.Timestamptz
+
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  device            Device?   @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+  
+  @@index([userId])
+  @@index([status])
+  @@map("sessions")
+}
+
+model Device {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String    @db.Uuid
+  fingerprint       String    @unique
+  name              String?
+  platform          String    // BROWSER, ANDROID, IOS, DESKTOP, CLI
+  type              String    // MOBILE, DESKTOP, TABLET
+  lastSeenAt        DateTime  @default(now()) @db.Timestamptz
+  createdAt         DateTime  @default(now()) @db.Timestamptz
+  updatedAt         DateTime  @updatedAt @db.Timestamptz
+
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  trustedDevice     TrustedDevice?
+  sessions          Session[]
+
+  @@index([userId])
+  @@map("devices")
+}
+
+model TrustedDevice {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  deviceId          String    @unique @db.Uuid
+  trustLevel        String    // FULL, PARTIAL
+  expiresAt         DateTime? @db.Timestamptz
+  createdAt         DateTime  @default(now()) @db.Timestamptz
+
+  device            Device    @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@map("trusted_devices")
+}
+
+
+model PasskeyCredential {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String    @db.Uuid
+  name              String?   @default("Passkey")
+  credentialId      String    @unique
+  publicKey         Bytes
+  counter           BigInt    @default(0)
+  deviceType        String    // singleDevice, multiDevice
+  backedUp          Boolean   @default(false)
+  transports        String[]
+  status            String    @default("ACTIVE") // ACTIVE, COMPROMISED, REVOKED, DELETED
+  createdAt         DateTime  @default(now()) @db.Timestamptz
+  lastUsedAt        DateTime? @db.Timestamptz
+
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@map("passkey_credentials")
+}
+
+model PasskeyChallenge {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String    @db.Uuid
+  challenge         String    @unique
+  type              String    // REGISTRATION, AUTHENTICATION
+  expiresAt         DateTime  @db.Timestamptz
+  createdAt         DateTime  @default(now()) @db.Timestamptz
+
+  @@index([userId])
+  @@map("passkey_challenges")
+}
+
+
+
+
+
+
+model Role {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name              String    @unique
+  description       String?
+  isSystem          Boolean   @default(false)
+  createdAt         DateTime  @default(now()) @db.Timestamptz
+  updatedAt         DateTime  @updatedAt @db.Timestamptz
+  version           Int       @default(1)
+
+  users             UserRole[]
+  permissions       RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  action            String    
+  resource          String
+  description       String?
+  createdAt         DateTime  @default(now()) @db.Timestamptz
+  updatedAt         DateTime  @updatedAt @db.Timestamptz
+
+  roles             RolePermission[]
+
+  @@unique([action, resource])
+  @@map("permissions")
+}
+
+model UserRole {
+  userId            String    @db.Uuid
+  roleId            String    @db.Uuid
+  assignedAt        DateTime  @default(now()) @db.Timestamptz
+
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role              Role      @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@map("user_roles")
+}
+
+model RolePermission {
+  roleId            String    @db.Uuid
+  permissionId      String    @db.Uuid
+  assignedAt        DateTime  @default(now()) @db.Timestamptz
+
+  role              Role      @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission        Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model Consent {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String    @db.Uuid
+  type              String    
+  granted           Boolean   @default(true)
+  ipAddress         String?
+  userAgent         String?
+  createdAt         DateTime  @default(now()) @db.Timestamptz
+  updatedAt         DateTime  @updatedAt @db.Timestamptz
+
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("consents")
+}
+
+model AuditEvent {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actorId           String?   @db.Uuid
+  action            String
+  resource          String
+  resourceId        String?
+  status            String    
+  metadata          Json?
+  ipAddress         String?
+  userAgent         String?
+  createdAt         DateTime  @default(now()) @db.Timestamptz
+  signature         String?   // Cryptographic tamper-evidence
+
+  @@index([actorId])
+  @@index([action, resource])
+  @@map("audit_events")
+}
+
+
+// ------------------------------------------------------
+// Credential Platform Entities
+// ------------------------------------------------------
+
+model Credential {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String    @db.Uuid
+  type              String    // password, passkey, oauth, api_key, etc.
+  status            String    // active, disabled, locked
+  version           Int       @default(1)
+  expiresAt         DateTime? @db.Timestamptz
+  metadata          Json?     
+  createdAt         DateTime  @default(now()) @db.Timestamptz
+  updatedAt         DateTime  @updatedAt @db.Timestamptz
+
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  passwordData      PasswordCredential?
+
+  @@index([userId, type])
+  @@map("credentials")
+}
+
+model PasswordCredential {
+  credentialId      String    @id @db.Uuid
+  hash              String
+  algorithm         String    // e.g., argon2id
+  requiresRehash    Boolean   @default(false)
+  lastUsedAt        DateTime? @db.Timestamptz
+  createdAt         DateTime  @default(now()) @db.Timestamptz
+  updatedAt         DateTime  @updatedAt @db.Timestamptz
+
+  credential        Credential @relation(fields: [credentialId], references: [id], onDelete: Cascade)
+
+  @@map("password_credentials")
+}
+
+model PasswordHistory {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String    @db.Uuid
+  hash              String
+  createdAt         DateTime  @default(now()) @db.Timestamptz
+
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_history")
+}
+
+
+// ------------------------------------------------------
+// Verification Platform Entities
+// ------------------------------------------------------
+
+model VerificationRequest {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String    @db.Uuid
+  target            String    // Email address, phone number
+  type              String    // EMAIL, PHONE, etc
+  status            String    // PENDING, SENT, VERIFIED, EXPIRED, CANCELLED, FAILED
+  tokenHash         String    // Hashed token
+  expiresAt         DateTime  @db.Timestamptz
+  verifiedAt        DateTime? @db.Timestamptz
+  createdAt         DateTime  @default(now()) @db.Timestamptz
+  updatedAt         DateTime  @updatedAt @db.Timestamptz
+
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attempts          VerificationAttempt[]
+
+  @@index([userId, type])
+  @@index([tokenHash])
+  @@map("verification_requests")
+}
+
+model VerificationAttempt {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  requestId         String    @db.Uuid
+  ipAddress         String?
+  userAgent         String?
+  isSuccessful      Boolean
+  createdAt         DateTime  @default(now()) @db.Timestamptz
+
+  request           VerificationRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@map("verification_attempts")
+}
+
+
+// ------------------------------------------------------
+// Authentication Engine Entities
+// ------------------------------------------------------
+
+model AuthenticationAttempt {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String?   @db.Uuid
+  emailProvided     String?
+  ipAddress         String?
+  userAgent         String?
+  isSuccessful      Boolean
+  failureReason     String?   // INVALID_CREDENTIAL, ACCOUNT_LOCKED, NOT_FOUND
+  createdAt         DateTime  @default(now()) @db.Timestamptz
+
+  @@index([ipAddress])
+  @@index([userId])
+  @@map("authentication_attempts")
+}
+
+
+// ------------------------------------------------------
+// Token Platform Entities
+// ------------------------------------------------------
+
+model TokenFamily {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String    @db.Uuid
+  isCompromised     Boolean   @default(false)
+  createdAt         DateTime  @default(now()) @db.Timestamptz
+  updatedAt         DateTime  @updatedAt @db.Timestamptz
+
+  refreshTokens     RefreshToken[]
+
+  @@index([userId])
+  @@map("token_families")
+}
+
+model RefreshToken {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tokenHash         String    @unique
+  familyId          String    @db.Uuid
+  userId            String    @db.Uuid
+  isRevoked         Boolean   @default(false)
+  isUsed            Boolean   @default(false)
+  expiresAt         DateTime  @db.Timestamptz
+  createdAt         DateTime  @default(now()) @db.Timestamptz
+  updatedAt         DateTime  @updatedAt @db.Timestamptz
+
+  family            TokenFamily @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  user              User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@map("refresh_tokens")
+}
+
+model RevokedToken {
+  jti               String    @id
+  type              String    // access, refresh
+  revokedAt         DateTime  @default(now()) @db.Timestamptz
+  expiresAt         DateTime  @db.Timestamptz
+
+  @@index([expiresAt])
+  @@map("revoked_tokens")
+}
+
+
+// ------------------------------------------------------
+// Password & Account Recovery Entities
+// ------------------------------------------------------
+
+model RecoveryRequest {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String    @db.Uuid
+  type              String    // EMAIL, SMS, ADMIN
+  status            String    // REQUESTED, VERIFIED, COMPLETED, EXPIRED, CANCELLED, REJECTED
+  tokenHash         String    @unique
+  expiresAt         DateTime  @db.Timestamptz
+  verifiedAt        DateTime? @db.Timestamptz
+  completedAt       DateTime? @db.Timestamptz
+  createdAt         DateTime  @default(now()) @db.Timestamptz
+  updatedAt         DateTime  @updatedAt @db.Timestamptz
+
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attempts          RecoveryAttempt[]
+
+  @@index([userId, status])
+  @@map("recovery_requests")
+}
+
+model RecoveryAttempt {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  requestId         String    @db.Uuid
+  ipAddress         String?
+  userAgent         String?
+  isSuccessful      Boolean
+  failureReason     String?
+  createdAt         DateTime  @default(now()) @db.Timestamptz
+
+  request           RecoveryRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId])
+  @@map("recovery_attempts")
+}
+
+
+model MfaMethod {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String    @db.Uuid
+  type              String    // TOTP, SMS, EMAIL
+  status            String    @default("PENDING_ENROLLMENT") // PENDING_ENROLLMENT, ACTIVE, DISABLED, LOCKED
+  encryptedSecret   String?
+  isDefault         Boolean   @default(false)
+  lastUsedAt        DateTime? @db.Timestamptz
+  createdAt         DateTime  @default(now()) @db.Timestamptz
+  updatedAt         DateTime  @updatedAt @db.Timestamptz
+
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attempts          MfaAttempt[]
+
+  @@index([userId])
+  @@map("mfa_methods")
+}
+
+model RecoveryCode {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String    @db.Uuid
+  batchId           String    @db.Uuid
+  codeHash          String    @unique
+  isRevoked         Boolean   @default(false)
+  usedAt            DateTime? @db.Timestamptz
+  createdAt         DateTime  @default(now()) @db.Timestamptz
+
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, batchId])
+  @@map("recovery_codes")
+}
+
+model MfaAttempt {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  methodId          String    @db.Uuid
+  ipAddress         String?
+  userAgent         String?
+  isSuccessful      Boolean
+  createdAt         DateTime  @default(now()) @db.Timestamptz
+
+  method            MfaMethod @relation(fields: [methodId], references: [id], onDelete: Cascade)
+
+  @@index([methodId])
+  @@map("mfa_attempts")
+}
+
+
+model ExternalIdentity {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String    @db.Uuid
+  provider          String    // GOOGLE, APPLE, MICROSOFT, GITHUB
+  providerId        String    
+  email             String?
+  profileData       Json?
+  createdAt         DateTime  @default(now()) @db.Timestamptz
+  updatedAt         DateTime  @updatedAt @db.Timestamptz
+
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerId])
+  @@index([userId])
+  @@map("external_identities")
+}
+
+model ProviderConfiguration {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  provider          String    @unique
+  clientId          String
+  clientSecret      String?   // Encrypted in reality
+  discoveryUrl      String
+  scopes            String[]
+  isActive          Boolean   @default(true)
+  createdAt         DateTime  @default(now()) @db.Timestamptz
+
+  @@map("provider_configurations")
+}
+
+model OAuthState {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  state             String    @unique
+  codeVerifier      String
+  nonce             String
+  provider          String
+  redirectUri       String
+  expiresAt         DateTime  @db.Timestamptz
+  createdAt         DateTime  @default(now()) @db.Timestamptz
+
+  @@map("oauth_states")
+}
+
+model Policy {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String   @unique
+  effect      String   // ALLOW, DENY
+  condition   Json     // ABAC logic
+  priority    Int      @default(0)
+  createdAt   DateTime @default(now()) @db.Timestamptz
+  updatedAt   DateTime @updatedAt @db.Timestamptz
+
+  @@map("policies")
+}
+
+
+model RiskPolicy {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String   @unique
+  condition   Json     // Evaluated risk condition logic
+  action      String   // ALLOW, CHALLENGE, DENY, FLAG
+  priority    Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now()) @db.Timestamptz
+  updatedAt   DateTime @updatedAt @db.Timestamptz
+
+  @@map("risk_policies")
+}
+
+model RiskAssessment {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String?  @db.Uuid
+  action      String   // ALLOW, CHALLENGE, DENY, FLAG
+  score       Int      @default(0)
+  reasons     String[] 
+  context     Json     
+  createdAt   DateTime @default(now()) @db.Timestamptz
+
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@map("risk_assessments")
+}
+
+
+model CompliancePolicy {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String   @unique
+  description String?
+  rules       Json
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now()) @db.Timestamptz
+  updatedAt   DateTime @updatedAt @db.Timestamptz
+
+  @@map("compliance_policies")
+}
+
+model RetentionPolicy {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  category    String   @unique
+  daysToKeep  Int
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now()) @db.Timestamptz
+  updatedAt   DateTime @updatedAt @db.Timestamptz
+
+  @@map("retention_policies")
+}
+
+model LegalHold {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String?  @db.Uuid
+  reason      String
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now()) @db.Timestamptz
+  updatedAt   DateTime @updatedAt @db.Timestamptz
+
+  @@map("legal_holds")
+}

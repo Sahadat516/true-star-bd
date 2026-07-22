@@ -1,0 +1,7 @@
+export interface TaxonomyEvent { type: string; timestamp: Date; }
+export class TaxonomyCreated implements TaxonomyEvent { type = 'TaxonomyCreated'; constructor(public readonly taxonomyId: string, public timestamp: Date = new Date()) {} }
+export class TaxonomyUpdated implements TaxonomyEvent { type = 'TaxonomyUpdated'; constructor(public readonly taxonomyId: string, public readonly version: number, public timestamp: Date = new Date()) {} }
+export class TaxonomyArchived implements TaxonomyEvent { type = 'TaxonomyArchived'; constructor(public readonly taxonomyId: string, public timestamp: Date = new Date()) {} }
+export class TaxonomyRestored implements TaxonomyEvent { type = 'TaxonomyRestored'; constructor(public readonly taxonomyId: string, public timestamp: Date = new Date()) {} }
+export class ClassificationRuleAdded implements TaxonomyEvent { type = 'ClassificationRuleAdded'; constructor(public readonly taxonomyId: string, public readonly ruleId: string, public timestamp: Date = new Date()) {} }
+export class TemplateUpdated implements TaxonomyEvent { type = 'TemplateUpdated'; constructor(public readonly taxonomyId: string, public readonly templateId: string, public timestamp: Date = new Date()) {} }\n

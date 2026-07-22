@@ -1,0 +1,3 @@
+export interface DomainEvent { type: string; timestamp: Date; }
+export class ActivityCreated implements DomainEvent { type = 'ActivityCreated'; constructor(public readonly activityId: string, public timestamp: Date = new Date()) {} }
+export class TimelineUpdated implements DomainEvent { type = 'TimelineUpdated'; constructor(public readonly timelineId: string, public timestamp: Date = new Date()) {} }\n

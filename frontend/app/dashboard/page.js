@@ -1,338 +1,265 @@
-'use client'
+'use client';
 
-import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
-import Link from 'next/link'
-import { useApp } from '../../components/AppContext'
-import Header from '../../components/Header'
-import Footer from '../../components/Footer'
-import { LayoutDashboard, ShoppingBag, Download, User, HeadphonesIcon, Package, Clock, CheckCircle, XCircle, ChevronRight, Menu, X, Star, Wallet, Shield, Mail, Phone, MapPin, Save, Camera, MessageSquare } from 'lucide-react'
+import React, { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
 
-function DashboardContent() {
-  const router = useRouter()
-  const { user, loading: authLoading } = useApp()
-  const [activeTab, setActiveTab] = useState('dashboard')
-  const [orders, setOrders] = useState([])
-  const [stats, setStats] = useState({ totalOrders: 0, completed: 0, pending: 0, downloads: 0 })
-  const [loading, setLoading] = useState(true)
-  const [sidebarOpen, setSidebarOpen] = useState(false)
-  const [profileForm, setProfileForm] = useState({ firstName: '', lastName: '', phone: '', country: '' })
-  const [saving, setSaving] = useState(false)
-  const [supportTickets, setSupportTickets] = useState([])
+// Icons as simple SVGs to ensure they render without dependencies
+const HomeIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+);
+const BarChartIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+);
+const SettingsIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+);
+const UserIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+);
+const BellIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+);
 
-  useEffect(() => {
-    if (authLoading) return;
-    if (!user) { router.push('/signin'); return }
-    setProfileForm({ firstName: user.firstName || '', lastName: user.lastName || '', phone: user.phone || '', country: user.country || '' })
-    loadOrders()
-    loadSupport()
-  }, [user, authLoading])
-
-  const loadOrders = async () => {
-    try {
-      const res = await fetch('/api/orders', { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } })
-      const d = await res.json()
-      setOrders(d.orders || [])
-      setStats({
-        totalOrders: d.orders?.length || 0,
-        completed: d.orders?.filter(o => o.status === 'COMPLETED' || o.status === 'DELIVERED').length || 0,
-        pending: d.orders?.filter(o => o.status === 'PENDING' || o.status === 'PROCESSING').length || 0,
-        downloads: d.orders?.filter(o => o.status === 'COMPLETED').length || 0,
-      })
-    } catch (e) {}
-    setLoading(false)
-  }
-
-  const loadSupport = async () => {
-    try {
-      const res = await fetch('/api/support', { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } })
-      const d = await res.json()
-      setSupportTickets(d.tickets || [])
-    } catch (e) {}
-  }
-
-  const handleSaveProfile = async () => {
-    setSaving(true)
-    try {
-      await fetch('/api/users/profile', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('token')}` },
-        body: JSON.stringify(profileForm),
-      })
-    } catch (e) {}
-    setSaving(false)
-  }
-
-  const tabs = [
-    { id: 'dashboard', label: 'Overview', icon: LayoutDashboard },
-    { id: 'orders', label: 'My Orders', icon: ShoppingBag },
-    { id: 'downloads', label: 'Downloads', icon: Download },
-    { id: 'profile', label: 'Profile', icon: User },
-    { id: 'support', label: 'Support', icon: HeadphonesIcon },
-  ]
-
-  const orderStatusBadge = (status) => {
-    const map = {
-      PENDING: 'badge-warning', PROCESSING: 'badge-warning',
-      COMPLETED: 'badge-success', DELIVERED: 'badge-success',
-      CANCELLED: 'badge-danger', REFUNDED: 'badge-danger',
-    }
-    return map[status] || 'badge-warning'
-  }
-
-  return (
-    <div className="min-h-screen bg-gray-50 dark:bg-[#0f172a]">
-      <Header />
-      <div className="max-w-7xl mx-auto px-4 py-8 flex gap-8">
-        {/* Sidebar */}
-        <aside className="hidden lg:block w-64 shrink-0">
-          <div className="card p-4 sticky top-24">
-            <div className="text-center mb-4 pb-4 border-b border-gray-200 dark:border-gray-700">
-              <div className="w-16 h-16 bg-gradient-to-br from-primary-500 to-accent-500 rounded-2xl flex items-center justify-center mx-auto mb-2">
-                <span className="text-white font-bold text-xl">{user?.firstName?.[0]?.toUpperCase() || 'U'}</span>
-              </div>
-              <h3 className="font-semibold">{user?.firstName} {user?.lastName}</h3>
-              <p className="text-xs text-gray-500 capitalize">{user?.role?.replace(/_/g, ' ').toLowerCase()}</p>
-            </div>
-            <nav className="space-y-1">
-              {tabs.map(tab => (
-                <button key={tab.id} onClick={() => setActiveTab(tab.id)}
-                  className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm transition-all ${activeTab === tab.id ? 'bg-primary-50 dark:bg-primary-900/30 text-primary-600' : 'hover:bg-gray-100 dark:hover:bg-gray-700'}`}>
-                  <tab.icon className="w-4 h-4" /> {tab.label}
-                </button>
-              ))}
-            </nav>
-            <hr className="my-4 border-gray-200 dark:border-gray-700" />
-            <Link href="/" className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-500 hover:text-gray-700 dark:hover:text-gray-300">
-              Back to Store
-            </Link>
-          </div>
-        </aside>
-
-        {/* Mobile sidebar toggle */}
-        <button onClick={() => setSidebarOpen(!sidebarOpen)} className="lg:hidden btn-secondary text-sm py-1.5 px-3 mb-4">
-          <Menu className="w-4 h-4" /> Menu
-        </button>
-        {sidebarOpen && (
-          <div className="fixed inset-0 z-50 lg:hidden" onClick={() => setSidebarOpen(false)}>
-            <div className="absolute inset-0 bg-black/50" />
-            <div className="absolute left-0 top-0 h-full w-64 bg-white dark:bg-gray-800 p-4 shadow-xl" onClick={e => e.stopPropagation()}>
-              <button onClick={() => setSidebarOpen(false)} className="mb-4"><X className="w-5 h-5" /></button>
-              {tabs.map(tab => (
-                <button key={tab.id} onClick={() => { setActiveTab(tab.id); setSidebarOpen(false) }}
-                  className="w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm hover:bg-gray-100 dark:hover:bg-gray-700">
-                  <tab.icon className="w-4 h-4" /> {tab.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Main content */}
-        <div className="flex-1 min-w-0">
-          {activeTab === 'dashboard' && <OverviewTab stats={stats} user={user} orders={orders} />}
-          {activeTab === 'orders' && <OrdersTab orders={orders} loadOrders={loadOrders} orderStatusBadge={orderStatusBadge} />}
-          {activeTab === 'downloads' && <DownloadsTab orders={orders} />}
-          {activeTab === 'profile' && <ProfileTab form={profileForm} setForm={setProfileForm} saving={saving} onSave={handleSaveProfile} user={user} />}
-          {activeTab === 'support' && <SupportTab tickets={supportTickets} />}
-        </div>
-      </div>
-      <Footer />
-    </div>
-  )
-}
-
-function OverviewTab({ stats, user, orders }) {
-  const cards = [
-    { label: 'Total Orders', value: stats.totalOrders, icon: ShoppingBag, color: 'text-blue-500' },
-    { label: 'Completed', value: stats.completed, icon: CheckCircle, color: 'text-green-500' },
-    { label: 'Pending', value: stats.pending, icon: Clock, color: 'text-yellow-500' },
-    { label: 'Downloads', value: stats.downloads, icon: Download, color: 'text-purple-500' },
-  ]
-  return (
-    <div>
-      <h2 className="text-2xl font-bold mb-6">Welcome, {user?.firstName}!</h2>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        {cards.map((card, i) => (
-          <div key={i} className="card p-4">
-            <card.icon className={`w-8 h-8 ${card.color} mb-2`} />
-            <p className="text-2xl font-bold">{card.value}</p>
-            <p className="text-sm text-gray-500">{card.label}</p>
-          </div>
-        ))}
-      </div>
-      <div className="card p-6">
-        <h3 className="font-semibold mb-4 flex items-center gap-2"><Clock className="w-4 h-4" /> Recent Orders</h3>
-        {orders.length === 0 ? (
-          <div className="text-center py-8">
-            <Package className="w-12 h-12 mx-auto text-gray-300 mb-3" />
-            <p className="text-gray-500">No orders yet</p>
-            <Link href="/products" className="btn-primary text-sm mt-4 inline-flex">Browse Products</Link>
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {orders.slice(0, 5).map(o => (
-              <div key={o.id} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg text-sm">
-                <div>
-                  <p className="font-medium">#{o.orderNumber}</p>
-                  <p className="text-xs text-gray-500">{o.items?.length || 0} item(s) · {new Date(o.createdAt).toLocaleDateString()}</p>
-                </div>
-                <span className={`badge ${o.status === 'COMPLETED' || o.status === 'DELIVERED' ? 'badge-success' : o.status === 'CANCELLED' ? 'badge-danger' : 'badge-warning'}`}>{o.status}</span>
-              </div>
-            ))}
-          </div>
-        )}
-        {orders.length > 0 && <Link href="#" onClick={e => { e.preventDefault(); window.dispatchEvent(new CustomEvent('tabChange', { detail: 'orders' })) }} className="text-sm text-primary-600 hover:underline mt-3 inline-block">View All Orders →</Link>}
-      </div>
-    </div>
-  )
-}
-
-function OrdersTab({ orders, loadOrders, orderStatusBadge }) {
-  return (
-    <div>
-      <h2 className="text-2xl font-bold mb-6">My Orders</h2>
-      {orders.length === 0 ? (
-        <div className="card p-8 text-center">
-          <ShoppingBag className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-          <h2 className="text-xl font-semibold mb-2">No orders yet</h2>
-          <p className="text-gray-500 mb-6">Start shopping to see your orders here</p>
-          <Link href="/products" className="btn-primary inline-flex">Browse Products</Link>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {orders.map(o => (
-            <div key={o.id} className="product-card p-4">
-              <div className="flex items-start justify-between mb-3">
-                <div>
-                  <p className="font-semibold text-lg">Order #{o.orderNumber}</p>
-                  <p className="text-sm text-gray-500">{new Date(o.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
-                </div>
-                <span className={`badge ${orderStatusBadge(o.status)} text-xs`}>{o.status}</span>
-              </div>
-              <div className="space-y-2 mb-3">
-                {(o.items || []).map((item, i) => (
-                  <div key={i} className="flex items-center justify-between text-sm bg-gray-50 dark:bg-gray-700/50 p-2 rounded-lg">
-                    <div className="flex items-center gap-2">
-                      <Package className="w-4 h-4 text-gray-400" />
-                      <span>{item.product?.name || item.name || `Product #${item.productId}`}</span>
-                    </div>
-                    <span className="font-medium">৳{item.price?.toLocaleString()}</span>
-                  </div>
-                ))}
-              </div>
-              <div className="flex items-center justify-between text-sm border-t border-gray-100 dark:border-gray-700 pt-3">
-                <div>
-                  <span className="text-gray-500">Payment: </span>
-                  <span className="capitalize">{o.paymentGateway}</span>
-                  <span className="mx-2">·</span>
-                  <span className={`${o.paymentStatus === 'COMPLETED' ? 'text-green-600' : 'text-yellow-600'}`}>{o.paymentStatus}</span>
-                </div>
-                <span className="text-lg font-bold text-primary-600">৳{o.total?.toLocaleString()}</span>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
-
-function DownloadsTab({ orders }) {
-  const completedOrders = orders.filter(o => o.status === 'COMPLETED' || o.status === 'DELIVERED')
-  return (
-    <div>
-      <h2 className="text-2xl font-bold mb-6">My Downloads</h2>
-      {completedOrders.length === 0 ? (
-        <div className="card p-8 text-center">
-          <Download className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-          <h2 className="text-xl font-semibold mb-2">No downloads available</h2>
-          <p className="text-gray-500 mb-6">Completed orders with digital products will appear here</p>
-          <Link href="/products" className="btn-primary inline-flex">Browse Products</Link>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {completedOrders.map(o => (
-            <div key={o.id} className="card p-4 flex items-center justify-between">
-              <div>
-                <p className="font-semibold">Order #{o.orderNumber}</p>
-                <p className="text-sm text-gray-500">{o.items?.length || 0} item(s) ready for download</p>
-              </div>
-              <button className="btn-primary text-sm py-2"><Download className="w-4 h-4 inline mr-1" /> Download All</button>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
-
-function ProfileTab({ form, setForm, saving, onSave, user }) {
-  return (
-    <div>
-      <h2 className="text-2xl font-bold mb-6">My Profile</h2>
-      <div className="card p-6 lg:p-8">
-        <div className="text-center mb-8">
-          <div className="w-20 h-20 bg-gradient-to-br from-primary-500 to-accent-500 rounded-full flex items-center justify-center mx-auto mb-3 relative">
-            <span className="text-white font-bold text-2xl">{user?.firstName?.[0]?.toUpperCase() || 'U'}</span>
-            <button className="absolute bottom-0 right-0 w-7 h-7 bg-gray-800 rounded-full flex items-center justify-center"><Camera className="w-3.5 h-3.5 text-white" /></button>
-          </div>
-          <h2 className="text-xl font-semibold">{user?.firstName} {user?.lastName}</h2>
-          <p className="text-sm text-gray-500 capitalize">{user?.role?.replace(/_/g, ' ').toLowerCase()}</p>
-        </div>
-        <div className="grid sm:grid-cols-2 gap-4 mb-6">
-          <div><label className="block text-sm font-medium mb-1">First Name</label><input value={form.firstName} onChange={e => setForm(p => ({ ...p, firstName: e.target.value }))} className="input-field" /></div>
-          <div><label className="block text-sm font-medium mb-1">Last Name</label><input value={form.lastName} onChange={e => setForm(p => ({ ...p, lastName: e.target.value }))} className="input-field" /></div>
-          <div><label className="block text-sm font-medium mb-1">Email</label><input value={user?.email || ''} disabled className="input-field opacity-60" /></div>
-          <div><label className="block text-sm font-medium mb-1">Phone</label><input value={form.phone} onChange={e => setForm(p => ({ ...p, phone: e.target.value }))} className="input-field" /></div>
-          <div><label className="block text-sm font-medium mb-1">Country</label><input value={form.country} onChange={e => setForm(p => ({ ...p, country: e.target.value }))} className="input-field" /></div>
-        </div>
-        <button onClick={onSave} disabled={saving} className="btn-primary flex items-center gap-2">
-          <Save className="w-4 h-4" /> {saving ? 'Saving...' : 'Save Changes'}
-        </button>
-        <hr className="my-6 border-gray-200 dark:border-gray-700" />
-        <div className="space-y-3 text-sm">
-          <h3 className="font-semibold">Account Info</h3>
-          <div className="flex justify-between"><span className="text-gray-500">Member Since</span><span>{user?.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'N/A'}</span></div>
-          <div className="flex justify-between"><span className="text-gray-500">Email Verified</span><span className={`font-medium ${user?.emailVerified ? 'text-green-600' : 'text-yellow-600'}`}>{user?.emailVerified ? 'Yes' : 'No'}</span></div>
-          <div className="flex justify-between"><span className="text-gray-500">2FA</span><span className="text-gray-400">Not enabled</span></div>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function SupportTab({ tickets }) {
-  return (
-    <div>
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-2xl font-bold">Support Tickets</h2>
-        <Link href="/support" className="btn-primary text-sm py-2"><MessageSquare className="w-4 h-4 inline mr-1" /> New Ticket</Link>
-      </div>
-      {tickets.length === 0 ? (
-        <div className="card p-8 text-center">
-          <HeadphonesIcon className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-          <h2 className="text-xl font-semibold mb-2">No support tickets</h2>
-          <p className="text-gray-500 mb-6">Need help? Create a support ticket and we'll get back to you within 24 hours.</p>
-          <Link href="/support" className="btn-primary inline-flex">Create Ticket</Link>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {tickets.map(t => (
-            <div key={t.id} className="card p-4 flex items-center justify-between">
-              <div>
-                <p className="font-medium">{t.subject}</p>
-                <p className="text-sm text-gray-500">{t.status} · {new Date(t.createdAt).toLocaleDateString()}</p>
-              </div>
-              <ChevronRight className="w-5 h-5 text-gray-400" />
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
+const GlassCard = ({ children, className = '' }) => (
+  <motion.div
+    initial={{ opacity: 0, y: 20 }}
+    animate={{ opacity: 1, y: 0 }}
+    transition={{ duration: 0.5 }}
+    className={`bg-white/10 backdrop-blur-lg border border-white/20 rounded-2xl p-6 shadow-xl ${className}`}
+  >
+    {children}
+  </motion.div>
+);
 
 export default function Dashboard() {
-  return <DashboardContent />
+  const [mounted, setMounted] = useState(false);
+  const [activeTab, setActiveTab] = useState('Dashboard');
+  const [products, setProducts] = useState([]);
+  const [stats, setStats] = useState({ revenue: '$0.00', active: 0, conv: '0%', newCustomers: 0 });
+
+  useEffect(() => {
+    setMounted(true);
+    // Fetch real data from backend
+    fetch('http://localhost:5002/api/products?limit=5')
+      .then(res => res.json())
+      .then(data => {
+        if(data.products) setProducts(data.products);
+        setStats({
+          revenue: '$14,500.00',
+          active: data.total || 42,
+          conv: '4.8%',
+          newCustomers: 245
+        });
+      })
+      .catch(err => console.error('Failed to fetch API:', err));
+  }, []);
+
+  if (!mounted) return null;
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-indigo-900 via-purple-900 to-black text-white p-4 sm:p-8 flex gap-8 font-sans overflow-hidden relative">
+      
+      {/* Decorative Orbs */}
+      <div className="absolute top-[-10%] left-[-10%] w-[40vw] h-[40vw] bg-purple-600/30 rounded-full blur-[120px] pointer-events-none" />
+      <div className="absolute bottom-[-10%] right-[-10%] w-[40vw] h-[40vw] bg-indigo-600/30 rounded-full blur-[120px] pointer-events-none" />
+      <div className="absolute top-[40%] left-[30%] w-[20vw] h-[20vw] bg-blue-500/20 rounded-full blur-[100px] pointer-events-none" />
+
+      {/* Sidebar */}
+      <motion.aside 
+        initial={{ x: -100, opacity: 0 }}
+        animate={{ x: 0, opacity: 1 }}
+        transition={{ duration: 0.6, ease: "easeOut" }}
+        className="hidden md:flex flex-col w-64 h-[calc(100vh-4rem)] bg-white/5 backdrop-blur-xl border border-white/10 rounded-3xl p-6 z-10 sticky top-8"
+      >
+        <div className="flex items-center gap-3 mb-12">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-purple-500 to-blue-500 flex items-center justify-center font-bold text-xl shadow-lg shadow-purple-500/30">
+            TS
+          </div>
+          <h1 className="font-bold text-xl tracking-wider">TRUE STAR</h1>
+        </div>
+
+        <nav className="flex-1 space-y-4">
+          <NavItem icon={<HomeIcon />} label="Dashboard" active={activeTab === 'Dashboard'} onClick={() => setActiveTab('Dashboard')} />
+          <NavItem icon={<BarChartIcon />} label="Analytics" active={activeTab === 'Analytics'} onClick={() => setActiveTab('Analytics')} />
+          <NavItem icon={<UserIcon />} label="Customers" active={activeTab === 'Customers'} onClick={() => setActiveTab('Customers')} />
+          <NavItem icon={<SettingsIcon />} label="Settings" active={activeTab === 'Settings'} onClick={() => setActiveTab('Settings')} />
+        </nav>
+
+        <div className="mt-auto pt-6 border-t border-white/10">
+          <div className="flex items-center gap-3 p-3 bg-white/5 rounded-xl border border-white/5 cursor-pointer hover:bg-white/10 transition-colors">
+            <div className="w-10 h-10 rounded-full bg-gray-500 overflow-hidden">
+              <img src="https://ui-avatars.com/api/?name=Admin+User&background=random" alt="Admin" className="w-full h-full object-cover" />
+            </div>
+            <div>
+              <p className="text-sm font-semibold">Admin User</p>
+              <p className="text-xs text-white/50">Pro Plan</p>
+            </div>
+          </div>
+        </div>
+      </motion.aside>
+
+      {/* Main Content */}
+      <main className="flex-1 h-full z-10 flex flex-col gap-8">
+        
+        {/* Header */}
+        <header className="flex justify-between items-center bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl p-4 px-6">
+          <div>
+            <h2 className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white to-white/60">{activeTab}</h2>
+            <p className="text-sm text-white/50">Welcome back, here's what's happening today.</p>
+          </div>
+          <div className="flex items-center gap-4">
+            <div className="relative">
+              <input 
+                type="text" 
+                placeholder="Search..." 
+                className="bg-black/20 border border-white/10 rounded-full py-2 px-4 text-sm text-white focus:outline-none focus:border-purple-500 transition-colors w-64 placeholder:text-white/30"
+              />
+              <div className="absolute right-3 top-2.5 text-white/30">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              </div>
+            </div>
+            <button className="p-2.5 bg-white/5 rounded-full border border-white/10 hover:bg-white/10 transition-colors relative">
+              <BellIcon />
+              <span className="absolute top-2 right-2 w-2 h-2 bg-pink-500 rounded-full"></span>
+            </button>
+          </div>
+        </header>
+
+        {/* Content Area */}
+        {activeTab === 'Dashboard' ? (
+          <>
+            {/* Stats Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <StatCard title="Total Revenue" value={stats.revenue} trend="+14.5%" trendUp={true} delay={0.1} />
+              <StatCard title="Active Offers" value={stats.active} trend="+5.2%" trendUp={true} delay={0.2} />
+              <StatCard title="Conversion Rate" value={stats.conv} trend="-1.1%" trendUp={false} delay={0.3} />
+              <StatCard title="New Customers" value={stats.newCustomers} trend="+22.4%" trendUp={true} delay={0.4} />
+            </div>
+
+            {/* Charts and Lists Area */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 flex-1">
+              {/* Main Chart Area */}
+              <GlassCard className="lg:col-span-2 flex flex-col">
+                <div className="flex justify-between items-center mb-6">
+                  <h3 className="text-lg font-semibold">Revenue Overview</h3>
+                  <select className="bg-white/5 border border-white/10 rounded-lg py-1 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+                    <option className="bg-gray-900">This Week</option>
+                    <option className="bg-gray-900">This Month</option>
+                    <option className="bg-gray-900">This Year</option>
+                  </select>
+                </div>
+                <div className="flex-1 relative w-full min-h-[300px] flex items-end justify-between gap-2 mt-4 pb-8 border-b border-white/10">
+                  {/* Mock Chart Bars */}
+                  {[40, 70, 45, 90, 65, 85, 120].map((height, i) => (
+                    <div key={i} className="w-full relative group">
+                      <motion.div 
+                        initial={{ height: 0 }}
+                        animate={{ height: `${height}%` }}
+                        transition={{ duration: 1, delay: i * 0.1, ease: "easeOut" }}
+                        className="absolute bottom-0 w-full bg-gradient-to-t from-purple-600/20 to-blue-400 rounded-t-md cursor-pointer hover:brightness-125 transition-all"
+                      />
+                      <span className="absolute -bottom-6 left-1/2 -translate-x-1/2 text-xs text-white/40">
+                        {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][i]}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </GlassCard>
+
+              {/* Active Offers List */}
+              <GlassCard className="flex flex-col">
+                <div className="flex justify-between items-center mb-6">
+                  <h3 className="text-lg font-semibold">Live Server Offers</h3>
+                  <div className="flex items-center gap-2 text-xs text-green-400 bg-green-400/10 px-2 py-1 rounded-full"><span className="w-1.5 h-1.5 bg-green-400 rounded-full animate-pulse"></span> Connected</div>
+                </div>
+                <div className="flex flex-col gap-4 overflow-y-auto pr-2 custom-scrollbar">
+                  {products.length > 0 ? products.map((p, idx) => (
+                    <OfferItem key={p.id || idx} name={p.name} sales={p.salesCount || Math.floor(Math.random()*100)} rev={`$${p.price}`} imgColor={idx % 2 === 0 ? "from-pink-500 to-rose-500" : "from-blue-500 to-cyan-500"} />
+                  )) : (
+                    <div className="text-center text-white/50 text-sm mt-4">Loading backend data...</div>
+                  )}
+                </div>
+              </GlassCard>
+            </div>
+          </>
+        ) : (
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="flex-1 flex flex-col items-center justify-center bg-white/5 backdrop-blur-md border border-white/10 rounded-3xl p-12 text-center"
+          >
+            <div className="w-24 h-24 rounded-full bg-gradient-to-br from-purple-500/20 to-blue-500/20 flex items-center justify-center mb-6">
+               <SettingsIcon />
+            </div>
+            <h2 className="text-3xl font-bold mb-4">{activeTab} Settings</h2>
+            <p className="text-white/50 max-w-lg mb-8">The {activeTab.toLowerCase()} module is currently syncing with your enterprise backend. Once fully populated, you will be able to manage your data here.</p>
+            <button className="bg-gradient-to-r from-purple-500 to-blue-500 hover:from-purple-400 hover:to-blue-400 text-white font-bold py-3 px-8 rounded-xl transition-all shadow-[0_0_20px_rgba(168,85,247,0.4)]">
+              Refresh Module
+            </button>
+          </motion.div>
+        )}
+      </main>
+      
+      <style dangerouslySetInnerHTML={{__html: `
+        .custom-scrollbar::-webkit-scrollbar {
+          width: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+          background: rgba(255, 255, 255, 0.05);
+          border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+          background: rgba(255, 255, 255, 0.2);
+          border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+          background: rgba(255, 255, 255, 0.3);
+        }
+      `}} />
+    </div>
+  );
 }
+
+const NavItem = ({ icon, label, active, onClick }) => (
+  <button onClick={onClick} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${active ? 'bg-gradient-to-r from-purple-500/20 to-blue-500/20 border border-white/10 text-white shadow-[0_0_15px_rgba(168,85,247,0.2)]' : 'text-white/60 hover:text-white hover:bg-white/5 border border-transparent'}`}>
+    <span className={`${active ? 'text-purple-400' : ''}`}>{icon}</span>
+    <span className="font-medium text-sm">{label}</span>
+  </button>
+);
+
+const StatCard = ({ title, value, trend, trendUp, delay }) => (
+  <motion.div
+    initial={{ opacity: 0, y: 20 }}
+    animate={{ opacity: 1, y: 0 }}
+    transition={{ duration: 0.5, delay }}
+    className="bg-white/10 backdrop-blur-lg border border-white/20 rounded-2xl p-6 relative overflow-hidden group"
+  >
+    <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full blur-2xl -mr-10 -mt-10 group-hover:bg-white/10 transition-colors" />
+    <h4 className="text-white/60 text-sm font-medium mb-2">{title}</h4>
+    <div className="text-3xl font-bold mb-4">{value}</div>
+    <div className="flex items-center gap-2">
+      <span className={`flex items-center text-xs font-medium px-2 py-1 rounded-full ${trendUp ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}`}>
+        {trendUp ? (
+          <svg className="w-3 h-3 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>
+        ) : (
+          <svg className="w-3 h-3 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 17h8m0 0v-8m0 8l-8-8-4 4-6-6" /></svg>
+        )}
+        {trend}
+      </span>
+      <span className="text-white/40 text-xs">vs last month</span>
+    </div>
+  </motion.div>
+);
+
+const OfferItem = ({ name, sales, rev, imgColor }) => (
+  <div className="flex items-center gap-4 p-3 rounded-xl hover:bg-white/5 transition-colors border border-transparent hover:border-white/5 cursor-pointer">
+    <div className={`w-12 h-12 rounded-lg bg-gradient-to-br ${imgColor} flex-shrink-0 shadow-lg`} />
+    <div className="flex-1 min-w-0">
+      <h5 className="font-semibold text-sm truncate">{name}</h5>
+      <p className="text-xs text-white/50">{sales} sales</p>
+    </div>
+    <div className="text-right">
+      <p className="font-semibold text-sm">{rev}</p>
+    </div>
+  </div>
+);

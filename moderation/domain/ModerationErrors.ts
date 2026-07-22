@@ -1,0 +1,2 @@
+export class ModerationAlreadyCompleted extends Error { constructor(message: string) { super(message); this.name = "ModerationAlreadyCompleted"; } }
+export class InvalidModerationStateTransition extends Error { constructor(message: string) { super(message); this.name = "InvalidModerationStateTransition"; } }\n

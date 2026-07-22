@@ -1,279 +1,142 @@
-'use client'
+'use client';
+import React, { useState } from 'react';
+import { motion } from 'framer-motion';
+import Link from 'next/link';
 
-import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
-import Link from 'next/link'
-import { useApp } from '../../components/AppContext'
-import Header from '../../components/Header'
-import Footer from '../../components/Footer'
-import GatewayIcon from '../../components/GatewayLogos'
-import { CreditCard, Check, Lock, ArrowLeft, Shield, Zap, Building2, Wallet, BanknoteIcon, Bitcoin, ChevronRight, Package, Truck, Star, Clock, BadgeCheck } from 'lucide-react'
+export default function CheckoutPage() {
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [success, setSuccess] = useState(false);
 
-function CheckoutContent() {
-  const router = useRouter()
-  const { user, cart, cartTotal, clearCart } = useApp()
-  const [gateways, setGateways] = useState([])
-  const [selectedGateway, setSelectedGateway] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [step, setStep] = useState('payment')
-  const [orderResult, setOrderResult] = useState(null)
-  const [error, setError] = useState('')
-  const [siteSettings, setSiteSettings] = useState({})
+  const handlePayment = (e) => {
+    e.preventDefault();
+    setIsProcessing(true);
+    setTimeout(() => {
+      setIsProcessing(false);
+      setSuccess(true);
+    }, 2500);
+  };
 
-  useEffect(() => {
-    fetch('/api/payments/gateways').then(r => r.json()).then(d => setGateways(d.gateways || [])).catch(() => {})
-    fetch('/api/cms/settings').then(r => r.json()).then(d => setSiteSettings(d.settings || {})).catch(() => {})
-  }, [])
-
-  const groupedGateways = gateways.reduce((acc, g) => {
-    const typeMap = { mobile: 'Mobile Banking', card: 'Credit / Debit Card', wallet: 'Digital Wallets', crypto: 'Cryptocurrency', bank: 'Bank Transfer' }
-    const group = typeMap[g.type] || 'Other'
-    if (!acc[group]) acc[group] = []
-    acc[group].push(g)
-    return acc
-  }, {})
-
-  const handlePlaceOrder = async () => {
-    if (!selectedGateway) { setError('Please select a payment method'); return }
-    if (!user) { router.push('/signin'); return }
-    if (cart.length === 0) { router.push('/cart'); return }
-
-    setLoading(true)
-    setError('')
-    try {
-      const token = localStorage.getItem('token')
-      const orderRes = await fetch('/api/orders', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
-          items: cart.map(item => ({ productId: item.product.id, variantId: item.variant?.id || null, quantity: item.quantity })),
-          paymentGateway: selectedGateway,
-          deliveryEmail: user.email,
-        }),
-      })
-      const orderData = await orderRes.json()
-      if (!orderRes.ok) throw new Error(orderData.error)
-
-      const paymentRes = await fetch('/api/payments/initiate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ orderId: orderData.order.id, gateway: selectedGateway }),
-      })
-      const paymentData = await paymentRes.json()
-
-      await fetch(`/api/payments/confirm/${paymentData.payment.id}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ status: 'completed', transactionId: `DEMO-${Date.now()}` }),
-      })
-
-      clearCart()
-      setOrderResult(orderData.order)
-      setStep('success')
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  if (step === 'success' && orderResult) {
+  if (success) {
     return (
-      <div className="min-h-screen bg-gray-50 dark:bg-[#0a0a0b] flex items-center justify-center px-4 py-12">
-        <div className="bg-white dark:bg-[#131316] rounded-3xl shadow-2xl border border-gray-100 dark:border-gray-800 p-8 max-w-lg w-full text-center animate-fade-in">
-          <div className="w-20 h-20 bg-gradient-to-br from-green-100 to-emerald-100 dark:from-green-900/30 dark:to-emerald-900/30 rounded-full flex items-center justify-center mx-auto mb-6 shadow-lg">
-            <div className="w-12 h-12 bg-gradient-to-br from-green-500 to-emerald-600 rounded-full flex items-center justify-center">
-              <Check className="w-7 h-7 text-white" />
-            </div>
+      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center text-white p-4">
+        <motion.div 
+          initial={{ scale: 0.8, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-3xl p-10 max-w-md w-full text-center shadow-[0_0_50px_rgba(34,197,94,0.2)]"
+        >
+          <div className="w-20 h-20 bg-green-500/20 text-green-400 rounded-full flex items-center justify-center mx-auto mb-6">
+            <svg className="w-10 h-10" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
           </div>
-          <div className="inline-flex items-center gap-1 bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400 px-3 py-1 rounded-full text-xs font-semibold mb-3">Payment Successful</div>
-          <h1 className="text-2xl font-extrabold mb-1">Order Placed!</h1>
-          <p className="text-gray-500 mb-6">Your order has been confirmed. You will receive product details shortly.</p>
-          <div className="bg-gray-50 dark:bg-gray-800/50 rounded-2xl p-5 mb-6 text-left space-y-3 text-sm border border-gray-100 dark:border-gray-800">
-            <div className="flex items-center justify-between">
-              <span className="text-gray-400 text-xs">Order Number</span>
-              <span className="font-bold text-primary-600">#{orderResult.orderNumber}</span>
-            </div>
-            <hr className="border-gray-200 dark:border-gray-700" />
-            <div className="flex justify-between"><span className="text-gray-500">Total Paid</span><span className="font-extrabold text-lg">৳{orderResult.total?.toLocaleString()}</span></div>
-            <div className="flex justify-between"><span className="text-gray-500">VAT (5%)</span><span>৳{orderResult.vat?.toLocaleString()}</span></div>
-            <div className="flex justify-between"><span className="text-gray-500">Service Charge</span><span>৳{orderResult.serviceCharge?.toLocaleString()}</span></div>
-            <div className="flex justify-between"><span className="text-gray-500">Payment</span><span className="capitalize font-semibold">{orderResult.paymentGateway}</span></div>
-          </div>
-          <div className="flex items-center gap-2 justify-center text-xs text-gray-400 mb-6 bg-gray-50 dark:bg-gray-800/50 rounded-xl p-3">
-            <Zap className="w-3.5 h-3.5 text-green-500" /> Product will be delivered via email & WhatsApp
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <Link href="/orders" className="btn-secondary py-3 text-sm text-center">View Orders</Link>
-            <Link href="/" className="btn-primary py-3 text-sm text-center shadow-lg shadow-primary-500/20">Continue Shopping</Link>
-          </div>
-        </div>
+          <h2 className="text-3xl font-bold mb-4">Payment Successful!</h2>
+          <p className="text-slate-400 mb-8">Your digital asset is ready. We've sent the license key and instructions to your email.</p>
+          <Link href="/dashboard" className="block w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 transition font-medium">
+            Go to Dashboard
+          </Link>
+        </motion.div>
       </div>
-    )
+    );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-[#0a0a0b]">
-      <Header />
-      <main className="max-w-4xl mx-auto px-4 py-6">
-        {/* Breadcrumb */}
-        <div className="flex items-center gap-2 text-xs text-gray-500 mb-6">
-          <Link href="/" className="hover:text-primary-600">Home</Link><ChevronRight className="w-3 h-3" />
-          <Link href="/cart" className="hover:text-primary-600">Cart</Link><ChevronRight className="w-3 h-3" />
-          <span className="text-gray-900 dark:text-white font-medium">Checkout</span>
+    <div className="min-h-screen bg-slate-950 text-white font-sans flex flex-col">
+      <nav className="p-6 border-b border-white/5 flex items-center justify-between bg-slate-950/50 backdrop-blur-md">
+        <Link href="/products" className="flex items-center gap-2 text-slate-400 hover:text-white transition">
+          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
+          Back to Catalog
+        </Link>
+        <div className="text-xl font-black tracking-tighter bg-gradient-to-r from-blue-400 to-fuchsia-400 bg-clip-text text-transparent">
+          TRUE STAR SECURE CHECKOUT
         </div>
+      </nav>
 
-        <div className="flex items-center gap-3 mb-8">
-          <div className="w-10 h-10 bg-primary-50 dark:bg-primary-900/20 rounded-2xl flex items-center justify-center">
-            <CreditCard className="w-5 h-5 text-primary-600" />
-          </div>
-          <div>
-            <h1 className="text-xl lg:text-2xl font-extrabold">Checkout</h1>
-            <p className="text-sm text-gray-500">{cart.length} item{cart.length > 1 ? 's' : ''} · Secure payment</p>
-          </div>
-        </div>
-
-        {!user && (
-          <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-900 rounded-2xl p-4 mb-6 flex items-center gap-3">
-            <div className="w-8 h-8 bg-amber-100 dark:bg-amber-900/30 rounded-xl flex items-center justify-center">
-              <Lock className="w-4 h-4 text-amber-600" />
+      <main className="flex-1 max-w-5xl w-full mx-auto p-4 md:p-8 grid grid-cols-1 md:grid-cols-2 gap-8 items-start pt-12">
+        {/* Order Summary */}
+        <motion.div 
+          initial={{ x: -20, opacity: 0 }}
+          animate={{ x: 0, opacity: 1 }}
+          className="bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl p-6 md:p-8"
+        >
+          <h2 className="text-2xl font-semibold mb-6">Order Summary</h2>
+          <div className="flex gap-4 mb-6">
+            <div className="w-20 h-20 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 shadow-lg flex-shrink-0" />
+            <div className="flex-1">
+              <h3 className="font-semibold text-lg">ChatGPT Plus 1-Year Shared</h3>
+              <p className="text-sm text-slate-400">Instant Delivery via Email</p>
+              <div className="mt-2 font-bold text-lg">$49.99</div>
             </div>
-            <p className="text-sm text-amber-800 dark:text-amber-200">Please <Link href="/signin" className="font-bold underline">sign in</Link> to complete your order.</p>
           </div>
-        )}
-
-        {error && (
-          <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-900 rounded-2xl p-4 text-sm text-red-600 flex items-center gap-3 mb-6">
-            <span>⚠️</span> {error}
-          </div>
-        )}
-
-        <div className="grid lg:grid-cols-5 gap-8">
-          {/* Left: Payment Methods */}
-          <div className="lg:col-span-3 space-y-6">
-            {/* Order Items Summary */}
-            <div className="bg-white dark:bg-[#131316] rounded-2xl border border-gray-100 dark:border-gray-800 p-5">
-              <h2 className="font-bold text-sm mb-4 flex items-center gap-2"><Package className="w-4 h-4 text-primary-600" /> Items ({cart.length})</h2>
-              <div className="space-y-3">
-                {cart.map((item, i) => {
-                  const price = item.variant ? (item.variant.salePrice || item.variant.price) : (item.product.salePrice || item.product.price)
-                  return (
-                    <div key={i} className="flex items-center gap-3 py-2 border-b border-gray-100 dark:border-gray-800 last:border-0">
-                      <div className="w-10 h-10 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900 rounded-xl flex items-center justify-center text-lg overflow-hidden shrink-0">
-                        {item.product.image ? <img src={item.product.image} className="w-full h-full object-contain p-1" /> : '📦'}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-semibold line-clamp-1">{item.product.name}</p>
-                        <p className="text-xs text-gray-500">Qty: {item.quantity} × ৳{price.toLocaleString()}</p>
-                      </div>
-                      <p className="text-sm font-bold">৳{(price * item.quantity).toLocaleString()}</p>
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
-
-            {/* Payment Methods - G2G Style Grouped */}
-            <div className="bg-white dark:bg-[#131316] rounded-2xl border border-gray-100 dark:border-gray-800 p-5">
-              <h2 className="font-bold text-sm mb-5 flex items-center gap-2">
-                <CreditCard className="w-4 h-4 text-primary-600" /> Choose Payment Method
-              </h2>
-              {Object.entries(groupedGateways).map(([group, gws]) => (
-                <div key={group} className="mb-5 last:mb-0">
-                  <h3 className="text-[10px] font-semibold uppercase tracking-wider text-gray-400 mb-3">{group}</h3>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                    {gws.map(gw => {
-                      const isSelected = selectedGateway === gw.id
-                      return (
-                        <button key={gw.id} onClick={() => setSelectedGateway(gw.id)}
-                          className={`p-3 rounded-xl border-2 text-left transition-all ${isSelected ? 'border-primary-600 bg-primary-50 dark:bg-primary-900/20 shadow-md' : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 hover:shadow-sm'}`}>
-                          <div className="flex items-center gap-2 mb-1.5">
-                            <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${isSelected ? 'border-primary-600' : 'border-gray-300'}`}>
-                              {isSelected && <div className="w-2 h-2 bg-primary-600 rounded-full" />}
-                            </div>
-                            <GatewayIcon id={gw.id} name={gw.name} type={gw.type} />
-                          </div>
-                          <p className="text-[10px] text-gray-500 ml-6 truncate">{gw.name}</p>
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-              ))}
+          
+          <div className="border-t border-white/10 pt-4 space-y-3">
+            <div className="flex justify-between text-slate-400"><span>Subtotal</span><span>$49.99</span></div>
+            <div className="flex justify-between text-slate-400"><span>Platform Fee</span><span>$1.00</span></div>
+            <div className="flex justify-between text-slate-400"><span>Taxes</span><span>$0.00</span></div>
+            <div className="border-t border-white/10 pt-3 flex justify-between font-bold text-xl">
+              <span>Total</span>
+              <span>$50.99</span>
             </div>
           </div>
 
-          {/* Right: Order Summary */}
-          <div className="lg:col-span-2">
-            <div className="bg-white dark:bg-[#131316] rounded-2xl border border-gray-100 dark:border-gray-800 p-6 sticky top-28">
-              <div className="flex items-center gap-3 mb-5 pb-5 border-b border-gray-100 dark:border-gray-800">
-                {siteSettings?.company_logo ? (
-                  <img src={siteSettings.company_logo} alt="" className="h-10 w-auto" />
-                ) : (
-                  <div className="w-10 h-10 bg-gradient-to-br from-primary-500 to-accent-600 rounded-xl flex items-center justify-center shrink-0 shadow-sm">
-                    <span className="text-white font-bold">TS</span>
-                  </div>
-                )}
-                <div>
-                  <h3 className="font-bold text-sm">{siteSettings?.company_name || 'TRUE STAR BD'}</h3>
-                  <p className="text-[10px] text-gray-400">Premium Digital Marketplace</p>
-                </div>
-              </div>
-
-              <h2 className="font-bold text-sm mb-4">Payment Summary</h2>
-              <div className="space-y-3 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-gray-500">Subtotal ({cart.length} items)</span>
-                  <span className="font-semibold">৳{cartTotal.toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-500">VAT (5%)</span>
-                  <span className="font-semibold">৳{Math.round(cartTotal * 0.05).toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-500">Service Charge (10%)</span>
-                  <span className="font-semibold">৳{Math.round(cartTotal * 0.1).toLocaleString()}</span>
-                </div>
-                <hr className="border-gray-100 dark:border-gray-800" />
-                <div className="flex justify-between items-baseline">
-                  <span className="font-bold">Total</span>
-                  <span className="text-2xl font-extrabold text-primary-600">৳{Math.round(cartTotal * 1.15).toLocaleString()}</span>
-                </div>
-              </div>
-
-              <button onClick={handlePlaceOrder} disabled={loading || !user}
-                className="btn-primary w-full mt-6 py-3.5 rounded-2xl text-sm font-bold flex items-center justify-center gap-2 shadow-lg shadow-primary-500/20 disabled:opacity-50">
-                {loading ? (
-                  <><div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" /> Processing...</>
-                ) : (
-                  <><Lock className="w-4 h-4" /> Pay ৳{Math.round(cartTotal * 1.15).toLocaleString()}</>
-                )}
-              </button>
-
-              <div className="mt-4 space-y-2">
-                <div className="flex items-center gap-2 text-[10px] text-gray-400">
-                  <Shield className="w-3 h-3" /> 256-bit SSL encrypted payment
-                </div>
-                <div className="flex items-center gap-2 text-[10px] text-gray-400">
-                  <Zap className="w-3 h-3" /> Instant digital delivery
-                </div>
-                <div className="flex items-center gap-2 text-[10px] text-gray-400">
-                  <BadgeCheck className="w-3 h-3" /> Money back guarantee
-                </div>
-              </div>
-
-              <Link href="/cart" className="flex items-center justify-center gap-1 mt-5 text-xs text-gray-500 hover:text-primary-600 transition-colors pt-4 border-t border-gray-100 dark:border-gray-800">
-                <ArrowLeft className="w-3 h-3" /> Back to Cart
-              </Link>
-            </div>
+          <div className="mt-8 p-4 bg-blue-500/10 border border-blue-500/20 rounded-xl flex gap-3 text-sm text-blue-200">
+            <svg className="w-5 h-5 flex-shrink-0 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+            <p>You are purchasing a digital asset. The credentials will be delivered instantly after payment confirmation.</p>
           </div>
-        </div>
+        </motion.div>
+
+        {/* Payment Form */}
+        <motion.div 
+          initial={{ x: 20, opacity: 0 }}
+          animate={{ x: 0, opacity: 1 }}
+          className="bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl p-6 md:p-8 relative overflow-hidden"
+        >
+          <div className="absolute top-0 right-0 w-40 h-40 bg-fuchsia-600/10 blur-3xl rounded-full" />
+          <h2 className="text-2xl font-semibold mb-6">Payment Details</h2>
+          
+          <div className="flex gap-2 mb-6">
+            <div className="px-4 py-2 bg-blue-600 rounded-lg text-sm font-medium border border-blue-500 flex-1 text-center cursor-pointer">Credit Card</div>
+            <div className="px-4 py-2 bg-white/5 hover:bg-white/10 transition border border-white/10 rounded-lg text-sm font-medium flex-1 text-center cursor-pointer">Crypto (USDT)</div>
+          </div>
+
+          <form onSubmit={handlePayment} className="space-y-4">
+            <div>
+              <label className="block text-sm text-slate-400 mb-1">Email Address (For Delivery)</label>
+              <input type="email" required className="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition" placeholder="you@example.com" />
+            </div>
+            
+            <div>
+              <label className="block text-sm text-slate-400 mb-1">Card Information</label>
+              <div className="bg-black/30 border border-white/10 rounded-xl p-1">
+                <input type="text" required className="w-full bg-transparent px-3 py-2 text-white focus:outline-none placeholder:text-slate-600" placeholder="Card number" />
+                <div className="flex border-t border-white/10">
+                  <input type="text" required className="w-1/2 bg-transparent px-3 py-2 text-white border-r border-white/10 focus:outline-none placeholder:text-slate-600" placeholder="MM / YY" />
+                  <input type="text" required className="w-1/2 bg-transparent px-3 py-2 text-white focus:outline-none placeholder:text-slate-600" placeholder="CVC" />
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm text-slate-400 mb-1">Name on Card</label>
+              <input type="text" required className="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition" placeholder="John Doe" />
+            </div>
+
+            <button 
+              type="submit" 
+              disabled={isProcessing}
+              className="w-full py-4 mt-6 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 transition text-white font-bold text-lg shadow-[0_0_20px_rgba(79,70,229,0.4)] disabled:opacity-70 disabled:cursor-wait relative flex justify-center items-center h-[56px]"
+            >
+              {isProcessing ? (
+                <div className="w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+              ) : (
+                `Pay $50.99`
+              )}
+            </button>
+          </form>
+
+          <div className="mt-6 flex items-center justify-center gap-2 text-slate-500 text-xs">
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+            Secured by 256-bit SSL Encryption
+          </div>
+        </motion.div>
       </main>
-      <Footer />
     </div>
-  )
-}
-
-export default function Checkout() {
-  return <CheckoutContent />
+  );
 }

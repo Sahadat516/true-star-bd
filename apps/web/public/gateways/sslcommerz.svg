@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 80">
+  <rect width="200" height="80" rx="8" fill="#28A745"/>
+  <text x="100" y="34" text-anchor="middle" font-family="Arial,sans-serif" font-weight="bold" font-size="16" fill="#fff">SSL</text>
+  <text x="100" y="58" text-anchor="middle" font-family="Arial,sans-serif" font-weight="bold" font-size="20" fill="#FFD700">Commerz</text>
+</svg>

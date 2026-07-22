@@ -1,0 +1,6 @@
+export interface CategoryPlatformEvent { type: string; timestamp: Date; }
+export class CategoryPlatformCreated implements CategoryPlatformEvent { type = 'CategoryPlatformCreated'; constructor(public readonly platformId: string, public timestamp: Date = new Date()) {} }
+export class CategoryPublished implements CategoryPlatformEvent { type = 'CategoryPublished'; constructor(public readonly platformId: string, public timestamp: Date = new Date()) {} }
+export class CategoryArchived implements CategoryPlatformEvent { type = 'CategoryArchived'; constructor(public readonly platformId: string, public timestamp: Date = new Date()) {} }
+export class CategoryRestored implements CategoryPlatformEvent { type = 'CategoryRestored'; constructor(public readonly platformId: string, public timestamp: Date = new Date()) {} }
+export class GovernanceUpdated implements CategoryPlatformEvent { type = 'GovernanceUpdated'; constructor(public readonly platformId: string, public readonly governanceId: string, public timestamp: Date = new Date()) {} }\n

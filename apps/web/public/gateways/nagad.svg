@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 160">
+  <!-- Nagad Official Logo Recreation -->
+  <rect width="400" height="160" rx="16" fill="#fff"/>
+  
+  <!-- Nagad icon mark - orange circle with swirl -->
+  <circle cx="70" cy="80" r="50" fill="#F26522"/>
+  <circle cx="70" cy="80" r="35" fill="none" stroke="#fff" stroke-width="5"/>
+  <path d="M70 45 Q95 55 90 80 Q85 105 70 115" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="70" cy="48" r="6" fill="#fff"/>
+  
+  <!-- Nagad wordmark in Bangla -->
+  <text x="140" y="72" font-family="Arial,Helvetica,sans-serif" font-weight="bold" font-size="50" fill="#F26522">নগদ</text>
+  
+  <!-- English text -->
+  <text x="140" y="115" font-family="Arial,Helvetica,sans-serif" font-weight="bold" font-size="32" fill="#ED1C24">Nagad</text>
+</svg>

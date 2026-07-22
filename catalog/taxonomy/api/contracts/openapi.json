@@ -1,0 +1,35 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Taxonomy Foundation API",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/v1/taxonomies": {
+      "post": {
+        "summary": "Create a new taxonomy for a category",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateTaxonomyRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Taxonomy created" }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CreateTaxonomyRequest": {
+        "type": "object",
+        "properties": {
+          "categoryId": { "type": "string" }
+        }
+      }
+    }
+  }
+}\n

@@ -1,0 +1,43 @@
+openapi: 3.0.3
+info:
+  title: Project Titan - Seller Verification API
+  version: 3.1.0 (RC2)
+paths:
+  /v1/verification/kyc:
+    post:
+      summary: Submit Individual KYC Profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KycProfilePayload'
+      responses:
+        '201':
+          description: KYC Profile Created and Workflow Spawns
+  /v1/verification/business:
+    post:
+      summary: Submit Business Verification Profile
+      responses:
+        '201':
+          description: KYB Profile Created
+  /v1/verification/documents/presign:
+    post:
+      summary: Generate a presigned URL for direct secure storage upload
+      responses:
+        '200':
+          description: Returns URL and StorageReference
+  /v1/verification/manual-review/decision:
+    post:
+      summary: Submit a compliance decision (Admin/RBAC only)
+      responses:
+        '200':
+          description: Decision logged and Workflow updated
+components:
+  schemas:
+    KycProfilePayload:
+      type: object
+      properties:
+        firstName: { type: string, description: "Plaintext, will be encrypted in SDK" }
+        lastName: { type: string }
+        nationality: { type: string, example: "US" }

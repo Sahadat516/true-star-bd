@@ -1,0 +1,11 @@
+version: '3.8'
+services:
+  # Placeholder for test specific services
+  redis:
+    image: redis:7-alpine
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_PASSWORD: password
+  kafka:
+    image: bitnami/kafka:3.5

@@ -1,0 +1,4 @@
+export interface NotificationEvent { type: string; timestamp: Date; }
+export class NotificationCreated implements NotificationEvent { type = 'NotificationCreated'; constructor(public readonly notificationId: string, public timestamp: Date = new Date()) {} }
+export class NotificationRead implements NotificationEvent { type = 'NotificationRead'; constructor(public readonly notificationId: string, public timestamp: Date = new Date()) {} }
+export class NotificationArchived implements NotificationEvent { type = 'NotificationArchived'; constructor(public readonly notificationId: string, public timestamp: Date = new Date()) {} }\n

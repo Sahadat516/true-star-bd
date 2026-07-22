@@ -1,0 +1,29 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum OfferStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  ARCHIVED
+}
+
+model Offer {
+  id          String      @id @default(uuid())
+  productId   String      @map("product_id")
+  sellerId    String      @map("seller_id")
+  priceAmount Float       @map("price_amount")
+  currency    String      @default("USD")
+  status      OfferStatus @default(DRAFT)
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+
+  @@unique([productId, sellerId]) // Business Rule: One seller -> One offer per product
+  @@map("offers")
+}

@@ -34,6 +34,20 @@ router.post('/initiate', auth, async (req, res) => {
   }
 });
 
+// Get payment details
+router.get('/:paymentId', auth, async (req, res) => {
+  try {
+    const payment = await prisma.payment.findUnique({
+      where: { id: req.params.paymentId },
+      include: { order: true }
+    });
+    if (!payment) return res.status(404).json({ error: 'Payment not found' });
+    res.json({ payment });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // Confirm payment
 router.post('/confirm/:paymentId', auth, async (req, res) => {
   try {
@@ -56,9 +70,10 @@ router.post('/confirm/:paymentId', auth, async (req, res) => {
     if (order.vendorId) {
       const vendor = await prisma.vendor.findUnique({ where: { id: order.vendorId }, include: { user: { select: { id: true, email: true, firstName: true } } } });
       if (vendor) {
+        const earnings = order.items.reduce((s, i) => s + (i.vendorEarnings || 0), 0);
         await prisma.vendor.update({
           where: { id: order.vendorId },
-          data: { totalSales: (vendor.totalSales || 0) + 1 },
+          data: { totalSales: (vendor.totalSales || 0) + 1, pendingBalance: { increment: earnings } },
         });
 
         const io = req.app.get('io');

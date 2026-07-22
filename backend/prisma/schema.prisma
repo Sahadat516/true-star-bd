@@ -138,6 +138,17 @@ model User {
   taxId           String?
   businessDocuments String?   // JSON array of file URLs
 
+  // Gamification & Wallet System
+  storeCredit     Float     @default(0.0)
+  points          Int       @default(0)
+  xp              Int       @default(0)
+  level           Int       @default(1)
+
+  // Affiliate Program
+  affiliateCode   String?   @unique
+  referredBy      String?
+  totalEarningsAffiliate Float @default(0.0)
+
   lastLogin       DateTime?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
@@ -170,6 +181,7 @@ model Vendor {
   commission      Float       @default(5.0)
   totalEarnings   Float       @default(0.0)
   pendingBalance  Float       @default(0.0)
+  availableBalance Float      @default(0.0)
   totalSales      Int         @default(0)
   totalOrders     Int         @default(0)
   completionRate  Float       @default(100.0)
@@ -214,6 +226,8 @@ model Category {
   description     String?
   image           String?
   icon            String?
+  coverImage      String?   // For trending games portrait covers
+  isTrending      Boolean   @default(false)
   parentId        String?
   sortOrder       Int       @default(0)
   isActive        Boolean   @default(true)
@@ -223,6 +237,18 @@ model Category {
   parent          Category? @relation("CategoryHierarchy", fields: [parentId], references: [id])
   children        Category[] @relation("CategoryHierarchy")
   products        Product[]
+}
+
+model Banner {
+  id              String    @id @default(uuid())
+  title           String
+  subtitle        String?
+  image           String
+  link            String?
+  isActive        Boolean   @default(true)
+  sortOrder       Int       @default(0)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 }
 
 model Product {
@@ -300,6 +326,7 @@ model Order {
   deliveryCode    String?
   deliveredAt     DateTime?
   resolvedAt      DateTime?
+  escrowReleased  Boolean   @default(false)
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 

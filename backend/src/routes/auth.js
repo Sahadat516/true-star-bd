@@ -42,6 +42,8 @@ function sanitizeUser(user) {
     role: user.role, avatar: user.avatar, country: user.country, language: user.language,
     nidNumber: user.nidNumber, passportNumber: user.passportNumber,
     businessType: user.businessType, status: user.status, phone: user.phone,
+    storeCredit: user.storeCredit, points: user.points, xp: user.xp, level: user.level,
+    affiliateCode: user.affiliateCode, totalEarningsAffiliate: user.totalEarningsAffiliate
   };
 }
 
@@ -203,10 +205,10 @@ router.post('/social-login', async (req, res) => {
 // Get current user
 router.get('/me', auth, async (req, res) => {
   let vendor = null;
-  if (req.user.role === 'VENDOR') {
+  if (['VENDOR', 'SELLER', 'RESELLER', 'WHOLESALER'].includes(req.user.role)) {
     vendor = await prisma.vendor.findUnique({ where: { userId: req.user.id } });
   }
-  res.json({ user: req.user, vendor });
+  res.json({ user: sanitizeUser(req.user), vendor });
 });
 
 // Get user sessions (device tracking)

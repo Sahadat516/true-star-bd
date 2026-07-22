@@ -1,0 +1,61 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Category Foundation API",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/v1/categories": {
+      "post": {
+        "summary": "Create a new category",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateCategoryRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Category created" }
+        }
+      }
+    },
+    "/v1/categories/{id}/move": {
+      "post": {
+        "summary": "Move category in hierarchy",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/MoveCategoryRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Category moved" }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CreateCategoryRequest": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "slug": { "type": "string" },
+          "parentId": { "type": "string", "nullable": true },
+          "catalogId": { "type": "string" }
+        }
+      },
+      "MoveCategoryRequest": {
+        "type": "object",
+        "properties": {
+          "newParentId": { "type": "string", "nullable": true }
+        }
+      }
+    }
+  }
+}\n

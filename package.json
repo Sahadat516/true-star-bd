@@ -1,12 +1,40 @@
 {
-  "name": "true-star-bd",
+  "name": "enterprise-marketplace-platform",
   "version": "1.0.0",
   "private": true,
+  "description": "Enterprise Digital Marketplace Platform Monorepo",
+  "workspaces": [
+    "apps/*",
+    "services/*",
+    "packages/*",
+    "tooling/*"
+  ],
   "scripts": {
-    "install:all": "cd frontend && cmd /c npm install && cd ../backend && cmd /c npm install && cd ../ai-service && cmd /c npm install",
-    "dev:backend": "cd backend && cmd /c npm run dev",
-    "dev:frontend": "cd frontend && cmd /c npm run dev",
-    "dev:ai": "cd ai-service && cmd /c npm run dev",
-    "setup": "cmd /c npm run install:all && cd backend && npx prisma generate && npx prisma db push && npx prisma db seed"
-  }
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "typecheck": "turbo run typecheck",
+    "clean": "turbo run clean && rm -rf node_modules",
+    "format": "prettier --write \"**/*.{ts,tsx,md,json}\"",
+    "prepare": "husky install",
+    "docker": "turbo run docker",
+    "generate": "turbo run generate",
+    "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^18.4.3",
+    "@commitlint/config-conventional": "^18.4.3",
+    "eslint": "^8.56.0",
+    "husky": "^8.0.3",
+    "lint-staged": "^15.2.0",
+    "prettier": "^3.1.1",
+    "turbo": "^1.11.2",
+    "typescript": "^5.3.3"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=8.12.0"
+  },
+  "packageManager": "pnpm@8.12.0"
 }

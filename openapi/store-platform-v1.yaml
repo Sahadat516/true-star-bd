@@ -1,0 +1,50 @@
+openapi: 3.0.3
+info:
+  title: Project Titan Store Platform API
+  description: Headless API for managing storefront profiles, branding, themes, and SEO metadata.
+  version: 3.2.0
+paths:
+  /stores:
+    post:
+      summary: Create Store Profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateStoreRequest'
+      responses:
+        '201':
+          description: Store Created
+  /stores/{storeId}/brand:
+    put:
+      summary: Update Store Branding
+      responses:
+        '200':
+          description: Branding Updated
+  /stores/{storeId}/theme/activate:
+    post:
+      summary: Activate Theme
+      responses:
+        '200':
+          description: Theme Activated
+  /stores/{storeId}/seo:
+    put:
+      summary: Update SEO Profile
+      responses:
+        '200':
+          description: SEO Updated
+components:
+  schemas:
+    CreateStoreRequest:
+      type: object
+      properties:
+        slug:
+          type: string
+          description: Unique URL identifier for the store
+        name:
+          type: string
+        description:
+          type: string
+        type:
+          type: string
